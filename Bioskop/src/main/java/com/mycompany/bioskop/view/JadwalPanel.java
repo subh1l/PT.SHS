@@ -5,14 +5,16 @@
 package com.mycompany.bioskop.view;
 
 import com.mycompany.bioskop.entity.Jadwal;
-import com.mycompany.bioskop.entity.Studio;
+import com.mycompany.bioskop.exception.NotExistException;
+import com.mycompany.bioskop.exception.ValidasiException;
+import com.mycompany.bioskop.repository.FilmRepository;
 import com.mycompany.bioskop.repository.JadwalRepository;
-import java.time.LocalDate;
-import static java.time.LocalDateTime.now;
-import java.time.LocalTime;
-import java.time.ZoneId;
+import com.mycompany.bioskop.repository.StudioRepository;
+import com.mycompany.bioskop.service.JadwalService;
+import java.sql.SQLException;
+import java.util.Date;
 import java.util.List;
-import javax.swing.JSpinner;
+import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
 
 /**
@@ -21,15 +23,34 @@ import javax.swing.table.DefaultTableModel;
  */
 public class JadwalPanel extends javax.swing.JPanel {
 
-    JadwalRepository jadwalRepository = new JadwalRepository();
+    private final JadwalRepository jadwalRepository = new JadwalRepository();
+    private final FilmRepository filmRepository = new FilmRepository();
+    private final StudioRepository studioRepository = new StudioRepository();
+
+    private final JadwalService jadwalService = new JadwalService(
+            jadwalRepository, filmRepository, studioRepository
+    );
     /**
      * Creates new form JadwalPanel
      */
     public JadwalPanel() {
         initComponents();
-        spnTgl.setEditor(new javax.swing.JSpinner.DateEditor(spnTgl, "dd/MM/yyyy"));
-        spnJam.setEditor(new javax.swing.JSpinner.DateEditor(spnJam, "HH:mm"));
-        renderTable();
+
+        spnTgl.setEditor(
+                new javax.swing.JSpinner.DateEditor(spnTgl, "dd/MM/yyyy")
+        );
+        spnJam.setEditor(
+                new javax.swing.JSpinner.DateEditor(spnJam, "HH:mm")
+        );
+
+        try {
+            renderTable();
+        } catch (SQLException e) {
+            javax.swing.JOptionPane.showMessageDialog(
+                    this,
+                    "Gagal memuat data jadwal: " + e.getMessage()
+            );
+        }
     }
 
     /**
@@ -318,14 +339,31 @@ public class JadwalPanel extends javax.swing.JPanel {
 
     private void btnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnSimpanActionPerformed
         // TODO add your handling code here:
-        int film = Integer.valueOf(txtFilm.getText());
-        int studio = Integer.valueOf(txtStudio.getText());
-        double harga = Double.valueOf(txtHarga.getText());
-        LocalDate tanggal = toLocalDate((java.util.Date) spnTgl.getValue());
-        LocalTime jamMulai = toLocalTime((java.util.Date) spnJam.getValue());
-        
-        jadwalRepository.addJadwal(film, studio, tanggal, jamMulai, harga);
-        renderTable();
+        String film = txtFilm.getText();
+        String studio = txtStudio.getText();
+        String harga = txtHarga.getText();
+
+        Date tanggal = (Date) spnTgl.getValue();
+        Date jamMulai = (Date) spnJam.getValue();
+
+        try {
+            jadwalService.tambah(film, studio, harga, tanggal, jamMulai);
+
+            JOptionPane.showMessageDialog(this, "Jadwal berhasil ditambahkan.");
+
+            txtFilm.setText("");
+            txtStudio.setText("");
+            txtHarga.setText("");
+
+            renderTable();
+
+        } catch (ValidasiException | NotExistException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage());
+
+        } catch (java.sql.SQLException e) {
+            JOptionPane.showMessageDialog(this,
+                    "Gagal menambahkan jadwal: " + e.getMessage());
+        }
     }//GEN-LAST:event_btnSimpanActionPerformed
 
     private void btnResetActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnResetActionPerformed
@@ -337,34 +375,26 @@ public class JadwalPanel extends javax.swing.JPanel {
         spnJam.setValue(new java.util.Date());
     }//GEN-LAST:event_btnResetActionPerformed
     
-    private void renderTable(){
+    public void renderTable() throws SQLException {
         List<Jadwal> jadwals = jadwalRepository.getAllJadwal();
-        DefaultTableModel model = (DefaultTableModel)tblJadwal.getModel();
+
+        DefaultTableModel model = (DefaultTableModel) tblJadwal.getModel();
         model.setRowCount(0);
-        
-        for(Jadwal j : jadwals){
-            Object[] rowData = {
-            j.getIdJadwal(),
-            j.getIdFilm(),
-            j.getIdStudio(),
-            j.getTanggal(),
-            j.getJamMulai(),
-            j.getHarga()
-            };
-            model.addRow(rowData);
+
+        for (Jadwal j : jadwals) {
+            model.addRow(new Object[]{
+                j.getIdJadwal(),
+                j.getIdFilm(),
+                j.getIdStudio(),
+                j.getTanggal(),
+                j.getJamMulai(),
+                j.getHarga()
+            });
         }
-        int jumlah = jadwalRepository.getJadwalAmount();
-        lblTotalJadwal.setText("Jumlah data : " + jumlah + " Jadwal");
+
+        lblTotalJadwal.setText("Jumlah data : " + jadwals.size() + " Jadwal");
     }
     
-    private LocalDate toLocalDate(java.util.Date date) {
-        return date.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
-    }
-
-    private LocalTime toLocalTime(java.util.Date date) {
-        return date.toInstant().atZone(ZoneId.systemDefault()).toLocalTime().withSecond(0).withNano(0);
-    }
-
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnReset;
     private javax.swing.JButton btnSimpan;

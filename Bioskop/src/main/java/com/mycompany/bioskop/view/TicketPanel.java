@@ -3,26 +3,18 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JPanel.java to edit this template
  */
 package com.mycompany.bioskop.view;
+import com.mycompany.bioskop.model.Riwayat;
 import com.mycompany.bioskop.entity.*;
-import com.mycompany.bioskop.repository.*;
-import java.text.NumberFormat;
+import com.mycompany.bioskop.service.TicketService;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
-import java.util.Locale;
-import java.util.stream.Collectors;
 /**
  *
  * @author ACER NITRO
  */
 public class TicketPanel extends javax.swing.JPanel {
     
-    private PemesananRepository pemesananRepository = new PemesananRepository();
-    private JadwalRepository jadwalRepository = new JadwalRepository();
-    private FilmRepository filmRepository = new FilmRepository();
-    private StudioRepository studioRepository = new StudioRepository();
-    private DetailPesananRepository detailPesananRepository = new DetailPesananRepository();
-    private KursiRepository kursiRepository = new KursiRepository();
-    private PembayaranRepository pembayaranRepository = new PembayaranRepository();
+    private final TicketService ticketService = new TicketService();
     private int idUser;
 
 
@@ -36,7 +28,7 @@ public class TicketPanel extends javax.swing.JPanel {
     public TicketPanel(int idPemesanan) {
         initComponents();
 
-        Pemesanan pemesanan = pemesananRepository.getPemesanan(idPemesanan);
+        Pemesanan pemesanan = ticketService.getPemesanan(idPemesanan);
 
         if (pemesanan.getIdPemesanan() == 0) {
             lblPesanBerhasil.setText("Data pemesanan tidak ditemukan.");
@@ -59,7 +51,7 @@ public class TicketPanel extends javax.swing.JPanel {
         }
 
         Pemesanan pemesanan
-                = pemesananRepository.getPemesanan(riwayat.getIdPemesanan());
+                = ticketService.getPemesanan(riwayat.getIdPemesanan());
 
         if (pemesanan.getIdPemesanan() == 0
                 || pemesanan.getIdUser() != idUser) {
@@ -73,24 +65,24 @@ public class TicketPanel extends javax.swing.JPanel {
     }
     
     private void tampilkanDataTiket(int idPemesanan) {
-        
-        Pemesanan pemesanan = pemesananRepository.getPemesanan(idPemesanan);
-        
-        if(pemesanan.getIdPemesanan() == 0) {
+
+        Pemesanan pemesanan = ticketService.getPemesanan(idPemesanan);
+
+        if (pemesanan.getIdPemesanan() == 0) {
             lblPesanBerhasil.setText("Data pemesanan tidak ditemukan.");
             lblInfoBerhasil.setText("");
             return;
-            
         }
-        Jadwal jadwal = jadwalRepository.getJadwal(pemesanan.getIdJadwal());
+
+        Jadwal jadwal = ticketService.getJadwal(pemesanan.getIdJadwal());
 
         if (jadwal.getIdJadwal() == 0) {
             lblPesanBerhasil.setText("Data jadwal tidak ditemukan.");
             lblInfoBerhasil.setText("");
             return;
-                  
-}
-        Film film = filmRepository.getFilm(jadwal.getIdFilm());
+        }
+
+        Film film = ticketService.getFilm(jadwal.getIdFilm());
 
         if (film.getIdFilm() == 0) {
             lblPesanBerhasil.setText("Data film tidak ditemukan.");
@@ -98,57 +90,57 @@ public class TicketPanel extends javax.swing.JPanel {
             return;
         }
 
-        Studio studio = studioRepository.getStudio(jadwal.getIdStudio());
+        Studio studio = ticketService.getStudio(jadwal.getIdStudio());
 
         if (studio.getIdStudio() == 0) {
             lblPesanBerhasil.setText("Data studio tidak ditemukan.");
             lblInfoBerhasil.setText("");
             return;
-            
         }
-        
-        List<DetailPemesanan> details =
-        detailPesananRepository.getDetailByPemesanan(idPemesanan);
 
+        List<DetailPemesanan> details
+                = ticketService.getDetailByPemesanan(idPemesanan);
 
         if (details.isEmpty()) {
             lblPesanBerhasil.setText("Detail pemesanan tidak ditemukan.");
             lblInfoBerhasil.setText("");
             return;
         }
+
         StringBuilder daftarKursi = new StringBuilder();
 
         for (DetailPemesanan detail : details) {
-            Kursi kursi = kursiRepository.getKursi(detail.getIdKursi());
+            Kursi kursi = ticketService.getKursi(detail.getIdKursi());
 
             if (daftarKursi.length() > 0) {
                 daftarKursi.append(", ");
             }
 
             daftarKursi.append(kursi.getBaris())
-                       .append(kursi.getNomor());
+                    .append(kursi.getNomor());
         }
 
-        lblKursiTiket.setText("Kursi: " + daftarKursi);
-        lblJumlahTiket.setText("Jumlah Tiket: " + details.size());
-        DateTimeFormatter formatTanggal =
-                DateTimeFormatter.ofPattern("dd MMMM yyyy", new Locale("id", "ID"));
+        DateTimeFormatter formatTanggal
+                = DateTimeFormatter.ofPattern("dd MMMM yyyy");
 
-        DateTimeFormatter formatJam =
-                DateTimeFormatter.ofPattern("HH:mm");
-
-        NumberFormat formatRupiah =
-                NumberFormat.getCurrencyInstance(new Locale("id", "ID"));
+        DateTimeFormatter formatJam
+                = DateTimeFormatter.ofPattern("HH:mm");
 
         lblJudulFilmTiket.setText(film.getJudul());
         lblStudioTiket.setText("Studio: " + studio.getNamaStudio());
         lblKodeBooking.setText("Kode Booking: " + pemesanan.getIdPemesanan());
-        lblTanggalTiket.setText("Tanggal: " + jadwal.getTanggal().format(formatTanggal));
-        lblJamTiket.setText("Jam: " + jadwal.getJamMulai().format(formatJam));
-        lblTotalTiket.setText("Total Pembayaran: " + formatRupiah.format(pemesanan.getTotalHarga()));
-        
-        Pembayaran pembayaran =
-                pembayaranRepository.getPembayaranByPemesanan(idPemesanan);
+        lblTanggalTiket.setText("Tanggal: "
+                + jadwal.getTanggal().format(formatTanggal));
+        lblJamTiket.setText("Jam: "
+                + jadwal.getJamMulai().format(formatJam));
+        lblKursiTiket.setText("Kursi: " + daftarKursi);
+        lblJumlahTiket.setText("Jumlah Tiket: " + details.size());
+        lblTotalTiket.setText("Total Pembayaran: "
+                + pemesanan.getTotalHarga());
+
+        Pembayaran pembayaran
+                = ticketService.getPembayaranByPemesanan(idPemesanan);
+
         if (pembayaran.getIdPembayaran() == 0) {
             lblPesanBerhasil.setText("Data pembayaran tidak ditemukan.");
             lblInfoBerhasil.setText("");
@@ -156,10 +148,12 @@ public class TicketPanel extends javax.swing.JPanel {
             return;
         }
 
-            lblPesanBerhasil.setText("Tiket Berhasil Dipesan!");
-            lblInfoBerhasil.setText("Metode Pembayaran: " + pembayaran.getMetode());
-            lblInfoBerhasil1.setText("Status Pembayaran: " + pembayaran.getStatus());
-                }
+        lblPesanBerhasil.setText("Tiket Berhasil Dipesan!");
+        lblInfoBerhasil.setText("Metode Pembayaran: "
+                + pembayaran.getMetode());
+        lblInfoBerhasil1.setText("Status Pembayaran: "
+                + pembayaran.getStatus());
+    }
                 /**
      * This method is called from within the constructor to initialize the form.
      * WARNING: Do NOT modify this code. The content of this method is always

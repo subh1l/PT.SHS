@@ -8,11 +8,12 @@ import com.mycompany.bioskop.entity.Film;
 import com.mycompany.bioskop.entity.Jadwal;
 import com.mycompany.bioskop.repository.FilmRepository;
 import com.mycompany.bioskop.repository.JadwalRepository;
-import java.text.NumberFormat;
+import com.mycompany.bioskop.repository.StudioRepository;
+import com.mycompany.bioskop.service.JadwalService;
+import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import javax.swing.JOptionPane;
-import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableModel;
 
 /**
@@ -21,153 +22,22 @@ import javax.swing.table.DefaultTableModel;
  */
 public class BerandaPanel extends javax.swing.JPanel {
 
+    private final FilmRepository filmRepository = new FilmRepository();
+    private final JadwalRepository jadwalRepository = new JadwalRepository();
+    private final StudioRepository studioRepository = new StudioRepository();
+
+    private final JadwalService jadwalService = new JadwalService(
+            jadwalRepository, filmRepository, studioRepository
+    );
+    private List<Film> films = new ArrayList<>();
+    
     /**
      * Creates new form BerandaPanel
      */
-    private final FilmRepository filmRepository = new FilmRepository();
-    private final JadwalRepository jadwalRepository = new JadwalRepository();
-    private List<Film> daftarFilm = new java.util.ArrayList<>();
 
     public BerandaPanel() {
         initComponents();
-        jTable1.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        jTable1.setDefaultEditor(Object.class, null);
-        jButton1.addActionListener(e -> pilihJadwal());
-        btnDetail.addActionListener(e -> lihatDetail());
-        muatFilm();
-    }
-
-    private void muatFilm() {
-        DefaultTableModel model = (DefaultTableModel) jTable1.getModel();
-        model.setRowCount(0);
-        daftarFilm = new java.util.ArrayList<>();
-        try {
-            List<Jadwal> semuaJadwal = jadwalRepository.getAllJadwal();
-            NumberFormat rupiah = NumberFormat.getCurrencyInstance(new Locale("id", "ID"));
-            for (Film f : filmRepository.getAllFilm()) {
-                if (!"Tayang".equals(f.getStatus())) {
-                    continue;
-                }
-                double termurah = 0;
-                for (Jadwal j : semuaJadwal) {
-                    if (j.getIdFilm() == f.getIdFilm()
-                            && (termurah == 0 || j.getHarga() < termurah)) {
-                        termurah = j.getHarga();
-                    }
-                }
-                daftarFilm.add(f);
-                model.addRow(new Object[]{
-                    f.getJudul(),
-                    f.getGenre(),
-                    f.getRatingUsia(),
-                    termurah == 0 ? "-" : rupiah.format(termurah)
-                });
-            }
-            if (!daftarFilm.isEmpty()) {
-                lblBanner.setText(daftarFilm.get(0).getJudul());
-            }
-        } catch (Exception e) {
-            JOptionPane.showMessageDialog(this, "Gagal memuat film: " + e.getMessage());
-        }
-    }
-
-    private Film filmTerpilih() {
-        int baris = jTable1.getSelectedRow();
-        if (baris == -1 || baris >= daftarFilm.size()) {
-            JOptionPane.showMessageDialog(this, "Silakan pilih film terlebih dahulu!");
-            return null;
-        }
-        return daftarFilm.get(baris);
-    }
-
-    private void lihatDetail() {
-        Film f = filmTerpilih();
-        if (f == null) {
-            return;
-        }
-        JOptionPane.showMessageDialog(this,
-                f.getJudul() + "\n"
-                + "Genre: " + f.getGenre() + "\n"
-                + "Durasi: " + f.getDurasiMenit() + " menit\n"
-                + "Rating: " + f.getRatingUsia() + "\n\n"
-                + f.getSinopsis(),
-                "Detail Film", JOptionPane.INFORMATION_MESSAGE);
-    }
-
-    private void pilihJadwal() {
-        Film film = filmTerpilih();
-        if (film == null) {
-            return;
-        }
-
-        List<Jadwal> jadwalFilm = new java.util.ArrayList<>();
-
-        for (Jadwal jadwal : jadwalRepository.getAllJadwal()) {
-            if (jadwal.getIdFilm() == film.getIdFilm()) {
-                jadwalFilm.add(jadwal);
-            }
-        }
-
-        if (jadwalFilm.isEmpty()) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Belum ada jadwal untuk film ini.",
-                    "Jadwal tidak tersedia",
-                    JOptionPane.INFORMATION_MESSAGE
-            );
-            return;
-        }
-
-        jadwalFilm.sort(
-                java.util.Comparator
-                        .comparing(Jadwal::getTanggal)
-                        .thenComparing(Jadwal::getJamMulai)
-        );
-
-        java.time.format.DateTimeFormatter formatTanggal
-                = java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy");
-
-        java.time.format.DateTimeFormatter formatJam
-                = java.time.format.DateTimeFormatter.ofPattern("HH:mm");
-
-        String[] pilihan = new String[jadwalFilm.size()];
-
-        for (int i = 0; i < jadwalFilm.size(); i++) {
-            Jadwal jadwal = jadwalFilm.get(i);
-
-            pilihan[i] = jadwal.getTanggal().format(formatTanggal)
-                    + " | " + jadwal.getJamMulai().format(formatJam)
-                    + " | Rp" + String.format("%,.0f", jadwal.getHarga());
-        }
-
-        String jadwalDipilih = (String) JOptionPane.showInputDialog(
-                this,
-                "Pilih jadwal untuk " + film.getJudul() + ":",
-                "Pilih Jadwal",
-                JOptionPane.QUESTION_MESSAGE,
-                null,
-                pilihan,
-                pilihan[0]
-        );
-
-        if (jadwalDipilih == null) {
-            return;
-        }
-
-        int index = java.util.Arrays.asList(pilihan).indexOf(jadwalDipilih);
-
-        if (index < 0) {
-            return;
-        }
-
-        java.awt.Window window
-                = javax.swing.SwingUtilities.getWindowAncestor(this);
-
-        if (window instanceof UserMainFrame frame) {
-            frame.tampilkanPanel(
-                    new SeatSelectionPanel(jadwalFilm.get(index), frame.getIdUser())
-            );
-        }
+        renderTable();
     }
     
     /**
@@ -189,7 +59,7 @@ public class BerandaPanel extends javax.swing.JPanel {
         jPanel1 = new javax.swing.JPanel();
         jScrollPane1 = new javax.swing.JScrollPane();
         jTable1 = new javax.swing.JTable();
-        jButton1 = new javax.swing.JButton();
+        NextBtn = new javax.swing.JButton();
 
         pnlHeader.setBackground(new java.awt.Color(255, 255, 255));
         pnlHeader.setPreferredSize(new java.awt.Dimension(600, 86));
@@ -236,6 +106,7 @@ public class BerandaPanel extends javax.swing.JPanel {
         btnDetail.setBorderPainted(false);
         btnDetail.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnDetail.setFocusPainted(false);
+        btnDetail.addActionListener(this::btnDetailActionPerformed);
 
         lblDeskripsi.setForeground(new java.awt.Color(255, 255, 255));
         lblDeskripsi.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
@@ -276,6 +147,8 @@ public class BerandaPanel extends javax.swing.JPanel {
             .addGap(0, 0, Short.MAX_VALUE)
         );
 
+        jScrollPane1.setEnabled(false);
+
         jTable1.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
                 {null, null, null, null},
@@ -289,7 +162,8 @@ public class BerandaPanel extends javax.swing.JPanel {
         ));
         jScrollPane1.setViewportView(jTable1);
 
-        jButton1.setText("Pilih Jadwal ");
+        NextBtn.setText("Pilih Jadwal ");
+        NextBtn.addActionListener(this::NextBtnActionPerformed);
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(this);
         this.setLayout(layout);
@@ -303,7 +177,7 @@ public class BerandaPanel extends javax.swing.JPanel {
                     .addGroup(layout.createSequentialGroup()
                         .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
                             .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 986, Short.MAX_VALUE)
-                            .addComponent(jButton1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                            .addComponent(NextBtn, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addComponent(jPanel1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
                 .addContainerGap())
@@ -320,15 +194,155 @@ public class BerandaPanel extends javax.swing.JPanel {
                     .addGroup(layout.createSequentialGroup()
                         .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 264, Short.MAX_VALUE)
                         .addGap(18, 18, 18)
-                        .addComponent(jButton1)))
+                        .addComponent(NextBtn)))
                 .addContainerGap())
         );
     }// </editor-fold>//GEN-END:initComponents
 
+    private void NextBtnActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_NextBtnActionPerformed
+        // TODO add your handling code here:
+        Film film = filmTerpilih();
 
+        if (film == null) {
+            return;
+        }
+
+        try {
+            List<Jadwal> jadwalFilm = new java.util.ArrayList<>();
+
+            for (Jadwal jadwal : jadwalService.getAllJadwal()) {
+                if (jadwal.getIdFilm() == film.getIdFilm()) {
+                    jadwalFilm.add(jadwal);
+                }
+            }
+
+            if (jadwalFilm.isEmpty()) {
+                JOptionPane.showMessageDialog(this,
+                        "Belum ada jadwal untuk film ini.",
+                        "Jadwal tidak tersedia",
+                        JOptionPane.INFORMATION_MESSAGE);
+                return;
+            }
+
+            jadwalFilm.sort(
+                    java.util.Comparator.comparing(Jadwal::getTanggal)
+                            .thenComparing(Jadwal::getJamMulai)
+            );
+
+            java.time.format.DateTimeFormatter formatTanggal
+                    = java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy");
+
+            java.time.format.DateTimeFormatter formatJam
+                    = java.time.format.DateTimeFormatter.ofPattern("HH:mm");
+
+            String[] pilihan = new String[jadwalFilm.size()];
+
+            for (int i = 0; i < jadwalFilm.size(); i++) {
+                Jadwal jadwal = jadwalFilm.get(i);
+
+                pilihan[i] = jadwal.getTanggal().format(formatTanggal)
+                        + " | " + jadwal.getJamMulai().format(formatJam)
+                        + " | Rp" + String.format("%,.0f", jadwal.getHarga());
+            }
+
+            String jadwalDipilih = (String) JOptionPane.showInputDialog(
+                    this,
+                    "Pilih jadwal untuk " + film.getJudul() + ":",
+                    "Pilih Jadwal",
+                    JOptionPane.QUESTION_MESSAGE,
+                    null,
+                    pilihan,
+                    pilihan[0]
+            );
+
+            if (jadwalDipilih == null) {
+                return;
+            }
+
+            int index = java.util.Arrays.asList(pilihan).indexOf(jadwalDipilih);
+
+            if (index < 0) {
+                return;
+            }
+
+            java.awt.Window window
+                    = javax.swing.SwingUtilities.getWindowAncestor(this);
+
+            if (window instanceof UserMainFrame frame) {
+                frame.tampilkanPanel(
+                        new SeatSelectionPanel(jadwalFilm.get(index), frame.getIdUser())
+                );
+            }
+
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(this,
+                    "Gagal memuat jadwal: " + e.getMessage());
+        }
+    }//GEN-LAST:event_NextBtnActionPerformed
+
+    private void btnDetailActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDetailActionPerformed
+        // TODO add your handling code here:
+        Film f = filmTerpilih();
+        if (f == null) {
+            return;
+        }
+        JOptionPane.showMessageDialog(this,
+                f.getJudul() + "\n"
+                + "Genre: " + f.getGenre() + "\n"
+                + "Durasi: " + f.getDurasiMenit() + " menit\n"
+                + "Rating: " + f.getRatingUsia() + "\n\n"
+                + f.getSinopsis(),
+                "Detail Film", JOptionPane.INFORMATION_MESSAGE);
+    }//GEN-LAST:event_btnDetailActionPerformed
+
+    private void renderTable() {
+        DefaultTableModel model = (DefaultTableModel) jTable1.getModel();
+        model.setRowCount(0);
+        films.clear();;
+        try {
+            List<Jadwal> semuaJadwal = jadwalRepository.getAllJadwal();
+            for (Film f : filmRepository.getAllFilm()) {
+                if (!"Tayang".equals(f.getStatus())){
+                    continue;
+                }
+                
+                double termurah = 0;
+                for (Jadwal j : semuaJadwal) {
+                    if (j.getIdFilm() == f.getIdFilm() && (termurah == 0 || j.getHarga() < termurah)) {
+                        termurah = j.getHarga();
+                    }
+                }
+                
+                films.add(f);
+                model.addRow(new Object[]{
+                    f.getJudul(),
+                    f.getGenre(),
+                    f.getRatingUsia(),
+                    termurah == 0 ? "-" : termurah
+                });
+            }
+            
+            if (!films.isEmpty()) {
+                lblBanner.setText(films.get(0).getJudul());
+            }
+            
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(this, "Gagal memuat film: " + e.getMessage());
+        }
+    }
+
+    private Film filmTerpilih() {
+        int baris = jTable1.getSelectedRow();
+        if (baris == -1) {
+            JOptionPane.showMessageDialog(this, "Silakan pilih film terlebih dahulu!");
+            return null;
+        }
+        return films.get(baris);
+    }
+    
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton NextBtn;
     private javax.swing.JButton btnDetail;
-    private javax.swing.JButton jButton1;
     private javax.swing.JPanel jPanel1;
     private javax.swing.JScrollPane jScrollPane1;
     private javax.swing.JTable jTable1;

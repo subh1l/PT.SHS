@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class FilmRepository {
-    public List<Film> getAllFilm(){
+    public List<Film> getAllFilm() throws SQLException{
         try(
             Connection conn = DatabaseUtil.getConnection();
             PreparedStatement stmt = conn.prepareStatement("SELECT * FROM film");
@@ -26,9 +26,6 @@ public class FilmRepository {
                 films.add(film);
             }
             return films;
-        }catch(SQLException e){
-            e.printStackTrace();
-            return List.of();
         }
     }
 
@@ -58,23 +55,21 @@ public class FilmRepository {
         }
     }
 
-    public void deleteFilm(int id){
+    public void deleteFilm(int id) throws SQLException{
         try(
             Connection conn = DatabaseUtil.getConnection();
             PreparedStatement stmt = conn.prepareStatement("DELETE FROM film WHERE id_film = ?");
         ){
             stmt.setInt(1, id);
             stmt.executeUpdate();
-        }catch(SQLException e){
-            e.printStackTrace();
         }
     }
     
-    public void addFilm(Film f){
+    public void addFilm(Film f) throws SQLException {
         try (
-                Connection conn = DatabaseUtil.getConnection();
-                PreparedStatement stmt = conn.prepareStatement("INSERT INTO film (judul, genre, durasi_menit, rating_usia, sinopsis, status) VALUES (?, ?, ?, ?, ?, ?)")
-                ){
+                Connection conn = DatabaseUtil.getConnection(); PreparedStatement stmt = conn.prepareStatement(
+                "INSERT INTO film (judul, genre, durasi_menit, rating_usia, sinopsis, status) VALUES (?, ?, ?, ?, ?, ?)"
+        )) {
             stmt.setString(1, f.getJudul());
             stmt.setString(2, f.getGenre());
             stmt.setInt(3, f.getDurasiMenit());
@@ -82,16 +77,14 @@ public class FilmRepository {
             stmt.setString(5, f.getSinopsis());
             stmt.setString(6, f.getStatus());
             stmt.executeUpdate();
-        }catch(SQLException e){
-            e.printStackTrace();
         }
     }
 
-    public void updateFilm(Film f){
-        try(
-            Connection conn = DatabaseUtil.getConnection();
-            PreparedStatement stmt = conn.prepareStatement("UPDATE film SET judul = ?, genre = ?, durasi_menit = ?, rating_usia = ?, sinopsis = ?, status = ? WHERE id_film = ?");
-        ){
+    public void updateFilm(Film f) throws SQLException {
+        try (
+                Connection conn = DatabaseUtil.getConnection(); PreparedStatement stmt = conn.prepareStatement(
+                "UPDATE film SET judul = ?, genre = ?, durasi_menit = ?, rating_usia = ?, sinopsis = ?, status = ? WHERE id_film = ?"
+        )) {
             stmt.setString(1, f.getJudul());
             stmt.setString(2, f.getGenre());
             stmt.setInt(3, f.getDurasiMenit());
@@ -100,39 +93,19 @@ public class FilmRepository {
             stmt.setString(6, f.getStatus());
             stmt.setInt(7, f.getIdFilm());
             stmt.executeUpdate();
-        }catch(SQLException e){
-            e.printStackTrace();
-        }
-    }
-    
-    public int getAmount() {
-        try (
-            Connection conn = DatabaseUtil.getConnection();
-            PreparedStatement stmt = conn.prepareStatement("SELECT COUNT(*) FROM film");
-            ResultSet rs = stmt.executeQuery()
-        ) {
-            if (rs.next()) {
-                return rs.getInt(1);
-            }
-            return 0;
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return 0;
         }
     }
 
-    public boolean existsByJudul(String judul){
-        try(
-            Connection conn = DatabaseUtil.getConnection();
-            PreparedStatement stmt = conn.prepareStatement("SELECT 1 FROM film WHERE judul = ?");
-        ){
+    public boolean existsByJudul(String judul) throws SQLException {
+        try (
+                Connection conn = DatabaseUtil.getConnection(); PreparedStatement stmt = conn.prepareStatement(
+                "SELECT 1 FROM film WHERE judul = ?"
+        )) {
             stmt.setString(1, judul);
-            try(ResultSet rs = stmt.executeQuery()){
-                return rs.next(); 
+
+            try (ResultSet rs = stmt.executeQuery()) {
+                return rs.next();
             }
-        }catch(SQLException e){
-            e.printStackTrace();
-            return false;
         }
     }
 }

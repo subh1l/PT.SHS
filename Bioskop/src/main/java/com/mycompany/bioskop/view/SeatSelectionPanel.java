@@ -7,26 +7,16 @@ package com.mycompany.bioskop.view;
 import com.mycompany.bioskop.entity.Film;
 import com.mycompany.bioskop.entity.Jadwal;
 import com.mycompany.bioskop.entity.Kursi;
-import com.mycompany.bioskop.entity.Studio;
-import com.mycompany.bioskop.repository.DatabaseUtil;
 import com.mycompany.bioskop.repository.FilmRepository;
-import com.mycompany.bioskop.repository.StudioRepository;
+import com.mycompany.bioskop.repository.KursiRepository;
+import com.mycompany.bioskop.service.KursiService;
 
 import java.awt.Color;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.text.NumberFormat;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
-import java.util.HashSet;
-import java.util.stream.Collectors;
 
 import javax.swing.JOptionPane;
 import javax.swing.JToggleButton;
@@ -40,15 +30,20 @@ public class SeatSelectionPanel extends javax.swing.JPanel {
     private final Jadwal jadwalTerpilih;
     private final int idUser;
 
-    private final Map<String, JToggleButton> tombolKursi = new LinkedHashMap<>();
-    private final Map<String, Kursi> dataKursi = new LinkedHashMap<>();
-    private final Map<String, Color> warnaAsli = new LinkedHashMap<>();
+    private final KursiRepository kursiRepository = new KursiRepository();
+    private final KursiService kursiService
+            = new KursiService(kursiRepository);
+
+    private final JToggleButton[][] tombolKursi
+            = new JToggleButton[6][8];
+
+    private final Kursi[][] dataKursi = new Kursi[6][8];
+    private final Color[][] warnaAsli = new Color[6][8];
+
+    private final String[] barisKursi = {"F", "A", "B", "C", "D", "E"};
 
     private final Color warnaDipilih = new Color(46, 160, 67);
     private final Color warnaTerisi = new Color(150, 150, 150);
-
-    private final NumberFormat formatRupiah
-            = NumberFormat.getCurrencyInstance(new Locale("id", "ID"));
     /**
      * Creates new form SeatSelectionPanel
      */
@@ -71,17 +66,6 @@ public class SeatSelectionPanel extends javax.swing.JPanel {
 
         tampilkanInfoJadwal();
         muatKursi();
-
-        btnKembaliFilm.addActionListener(e -> {
-            java.awt.Window window
-                    = javax.swing.SwingUtilities.getWindowAncestor(this);
-
-            if (window instanceof UserMainFrame frame) {
-                frame.tampilkanBeranda();
-            }
-        });
-
-        btnLanjutPembayaran.addActionListener(e -> lanjutPembayaran());
     }
     
     private void daftarkanTombolKursi() {
@@ -94,23 +78,25 @@ public class SeatSelectionPanel extends javax.swing.JPanel {
             {btnE1, bbtnE2, btnE3, btnE4, btnE5, btnE6, btnE7, btnE8}
         };
 
-        String[] baris = {"F", "A", "B", "C", "D", "E"};
+        for (int i = 0; i < 6; i++) {
+            for (int j = 0; j < 8; j++) {
+                tombolKursi[i][j] = tombol[i][j];
+                warnaAsli[i][j] = tombol[i][j].getBackground();
 
-        for (int i = 0; i < tombol.length; i++) {
-            for (int j = 0; j < tombol[i].length; j++) {
-                String kode = baris[i] + (j + 1);
-                JToggleButton button = tombol[i][j];
+                final int barisIndex = i;
+                final int nomorIndex = j;
+                final JToggleButton button = tombol[i][j];
 
-                tombolKursi.put(kode, button);
-                warnaAsli.put(kode, button.getBackground());
-
+                String kode = barisKursi[i] + (j + 1);
                 button.setToolTipText(kode);
 
                 button.addItemListener(e -> {
                     if (button.isSelected()) {
                         button.setBackground(warnaDipilih);
                     } else {
-                        button.setBackground(warnaAsli.get(kode));
+                        button.setBackground(
+                                warnaAsli[barisIndex][nomorIndex]
+                        );
                     }
 
                     perbaruiRingkasan();
@@ -120,8 +106,10 @@ public class SeatSelectionPanel extends javax.swing.JPanel {
     }
 
     private void nonaktifkanSemuaKursi() {
-        for (JToggleButton button : tombolKursi.values()) {
-            button.setEnabled(false);
+        for (int i = 0; i < 6; i++) {
+            for (int j = 0; j < 8; j++) {
+                tombolKursi[i][j].setEnabled(false);
+            }
         }
     }
 
@@ -149,82 +137,70 @@ public class SeatSelectionPanel extends javax.swing.JPanel {
                 judulFilm + " | " + tanggal + " | " + jam + " WIB"
         );
 
-        lblHargaKursi.setText(formatRupiah.format(jadwalTerpilih.getHarga()));
+        lblHargaKursi.setText(String.valueOf(jadwalTerpilih.getHarga()));
         perbaruiRingkasan();
     }
 
     private void muatKursi() {
         nonaktifkanSemuaKursi();
-        dataKursi.clear();
 
-        Set<Integer> kursiTerisi = new HashSet<>();
+        List<Kursi> semuaKursi;
+        List<Integer> kursiTerisi;
 
-        String sqlKursi
-                = "SELECT id_kursi, baris, nomor "
-                + "FROM kursi WHERE id_studio = ?";
+        try {
+            semuaKursi = kursiService.getKursiByStudio(
+                    jadwalTerpilih.getIdStudio()
+            );
 
-        String sqlTerisi
-                = "SELECT DISTINCT d.id_kursi "
-                + "FROM detail_pemesanan d "
-                + "JOIN pemesanan p ON p.id_pemesanan = d.id_pemesanan "
-                + "WHERE d.id_jadwal = ? AND COALESCE(p.status, 'Pending') <> 'Gagal'";
+            kursiTerisi = kursiService.getKursiTerisi(
+                    jadwalTerpilih.getIdJadwal()
+            );
 
-        try (Connection conn = DatabaseUtil.getConnection()) {
+            for (int i = 0; i < 6; i++) {
+                for (int j = 0; j < 8; j++) {
+                    dataKursi[i][j] = null;
+                }
+            }
 
-            try (PreparedStatement stmt = conn.prepareStatement(sqlKursi)) {
-                stmt.setInt(1, jadwalTerpilih.getIdStudio());
+            for (Kursi kursi : semuaKursi) {
+                String baris = kursi.getBaris().trim().toUpperCase();
+                int nomor = kursi.getNomor();
 
-                try (ResultSet rs = stmt.executeQuery()) {
-                    while (rs.next()) {
-                        Kursi kursi = new Kursi(
-                                rs.getInt("id_kursi"),
-                                jadwalTerpilih.getIdStudio(),
-                                rs.getString("baris").trim().toUpperCase(),
-                                rs.getInt("nomor")
+                for (int i = 0; i < 6; i++) {
+                    if (barisKursi[i].equals(baris)
+                            && nomor >= 1 && nomor <= 8) {
+                        dataKursi[i][nomor - 1] = kursi;
+                    }
+                }
+            }
+
+            for (int i = 0; i < 6; i++) {
+                for (int j = 0; j < 8; j++) {
+                    JToggleButton button = tombolKursi[i][j];
+                    Kursi kursi = dataKursi[i][j];
+
+                    String kode = barisKursi[i] + (j + 1);
+                    button.setSelected(false);
+
+                    if (kursi == null) {
+                        button.setEnabled(false);
+                        button.setBackground(warnaTerisi);
+                        button.setToolTipText(
+                                kode + " - Tidak terdaftar di database"
                         );
-
-                        String kode = kursi.getBaris() + kursi.getNomor();
-
-                        if (tombolKursi.containsKey(kode)) {
-                            dataKursi.put(kode, kursi);
-                        }
+                    } else if (kursiTerisi.contains(kursi.getIdKursi())) {
+                        button.setEnabled(false);
+                        button.setBackground(warnaTerisi);
+                        button.setToolTipText(kode + " - Sudah dipesan");
+                    } else {
+                        button.setEnabled(true);
+                        button.setBackground(warnaAsli[i][j]);
+                        button.setToolTipText(kode + " - Tersedia");
                     }
                 }
             }
 
-            try (PreparedStatement stmt = conn.prepareStatement(sqlTerisi)) {
-                stmt.setInt(1, jadwalTerpilih.getIdJadwal());
-
-                try (ResultSet rs = stmt.executeQuery()) {
-                    while (rs.next()) {
-                        kursiTerisi.add(rs.getInt("id_kursi"));
-                    }
-                }
-            }
-
-            for (Map.Entry<String, JToggleButton> entry : tombolKursi.entrySet()) {
-                String kode = entry.getKey();
-                JToggleButton button = entry.getValue();
-                Kursi kursi = dataKursi.get(kode);
-
-                button.setSelected(false);
-
-                if (kursi == null) {
-                    button.setEnabled(false);
-                    button.setBackground(warnaTerisi);
-                    button.setToolTipText(kode + " - Tidak terdaftar di database");
-                } else if (kursiTerisi.contains(kursi.getIdKursi())) {
-                    button.setEnabled(false);
-                    button.setBackground(warnaTerisi);
-                    button.setToolTipText(kode + " - Sudah dipesan");
-                } else {
-                    button.setEnabled(true);
-                    button.setBackground(warnaAsli.get(kode));
-                    button.setToolTipText(kode + " - Tersedia");
-                }
-            }
-
-            if (dataKursi.isEmpty()) {
+            if (semuaKursi.isEmpty()) {
                 JOptionPane.showMessageDialog(
                         this,
                         "Data kursi untuk studio ini belum tersedia di database.",
@@ -250,12 +226,11 @@ public class SeatSelectionPanel extends javax.swing.JPanel {
     private List<Kursi> getKursiDipilih() {
         List<Kursi> hasil = new ArrayList<>();
 
-        for (Map.Entry<String, JToggleButton> entry : tombolKursi.entrySet()) {
-            if (entry.getValue().isSelected()) {
-                Kursi kursi = dataKursi.get(entry.getKey());
-
-                if (kursi != null) {
-                    hasil.add(kursi);
+        for (int i = 0; i < 6; i++) {
+            for (int j = 0; j < 8; j++) {
+                if (tombolKursi[i][j].isSelected()
+                        && dataKursi[i][j] != null) {
+                    hasil.add(dataKursi[i][j]);
                 }
             }
         }
@@ -266,20 +241,27 @@ public class SeatSelectionPanel extends javax.swing.JPanel {
     private void perbaruiRingkasan() {
         List<Kursi> dipilih = getKursiDipilih();
 
-        List<String> kodeKursi = dipilih.stream()
-                .map(k -> k.getBaris() + k.getNomor())
-                .collect(Collectors.toList());
+        StringBuilder kodeKursi = new StringBuilder();
+
+        for (Kursi kursi : dipilih) {
+            if (kodeKursi.length() > 0) {
+                kodeKursi.append(", ");
+            }
+
+            kodeKursi.append(kursi.getBaris())
+                    .append(kursi.getNomor());
+        }
 
         int jumlah = dipilih.size();
         double total = jumlah * jadwalTerpilihHarga();
 
         lblRingkasanKursi.setText(
-                kodeKursi.isEmpty() ? "-" : String.join(", ", kodeKursi)
+                kodeKursi.length() == 0 ? "-" : kodeKursi.toString()
         );
 
         lblJumlahKursi.setText(String.valueOf(jumlah));
-        lblHargaKursi.setText(formatRupiah.format(jadwalTerpilihHarga()));
-        lblTotalHargaKursi.setText("Total: " + formatRupiah.format(total));
+        lblHargaKursi.setText(String.valueOf(jadwalTerpilihHarga()));
+        lblTotalHargaKursi.setText("Total: " + total);
     }
 
     private double jadwalTerpilihHarga() {
@@ -806,11 +788,10 @@ public class SeatSelectionPanel extends javax.swing.JPanel {
         btnC5.setFocusable(false);
         btnC5.addActionListener(this::btnC5ActionPerformed);
 
-        btnD5.setBackground(new java.awt.Color(150, 150, 150));
+        btnD5.setBackground(new java.awt.Color(118, 87, 189));
         btnD5.setFont(new java.awt.Font("Segoe UI", 1, 10)); // NOI18N
         btnD5.setForeground(new java.awt.Color(255, 255, 255));
         btnD5.setText("5");
-        btnD5.setEnabled(false);
         btnD5.setFocusable(false);
         btnD5.addActionListener(this::btnD5ActionPerformed);
 
@@ -1411,10 +1392,17 @@ public class SeatSelectionPanel extends javax.swing.JPanel {
 
     private void btnKembaliFilmActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnKembaliFilmActionPerformed
         // TODO add your handling code here:
+        java.awt.Window window
+                    = javax.swing.SwingUtilities.getWindowAncestor(this);
+
+            if (window instanceof UserMainFrame frame) {
+                frame.tampilkanBeranda();
+            }   
     }//GEN-LAST:event_btnKembaliFilmActionPerformed
 
     private void btnLanjutPembayaranActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLanjutPembayaranActionPerformed
         // TODO add your handling code here:
+        lanjutPembayaran();
     }//GEN-LAST:event_btnLanjutPembayaranActionPerformed
 
 

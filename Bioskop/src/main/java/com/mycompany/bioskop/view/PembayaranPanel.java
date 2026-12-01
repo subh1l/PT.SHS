@@ -8,8 +8,13 @@ import com.mycompany.bioskop.entity.Film;
 import com.mycompany.bioskop.entity.Jadwal;
 import com.mycompany.bioskop.entity.Kursi;
 import com.mycompany.bioskop.entity.Studio;
+import com.mycompany.bioskop.repository.DetailPesananRepository;
 import com.mycompany.bioskop.repository.FilmRepository;
+import com.mycompany.bioskop.repository.PembayaranRepository;
+import com.mycompany.bioskop.repository.PemesananRepository;
 import com.mycompany.bioskop.repository.StudioRepository;
+import com.mycompany.bioskop.service.PemesananService;
+import java.sql.SQLException;
 
 import java.text.NumberFormat;
 import java.time.format.DateTimeFormatter;
@@ -26,6 +31,12 @@ public class PembayaranPanel extends javax.swing.JPanel {
     private Jadwal jadwal;
     private int idUser;
     private List<Kursi> kursiDipilih;
+    private final PemesananService pemesananService
+            = new PemesananService(
+                    new PemesananRepository(),
+                    new DetailPesananRepository(),
+                    new PembayaranRepository()
+            );
 
     private final javax.swing.ButtonGroup grupMetode
             = new javax.swing.ButtonGroup();
@@ -35,9 +46,9 @@ public class PembayaranPanel extends javax.swing.JPanel {
     public PembayaranPanel() {
         initComponents();
 
-        grupMetode.add(rbQRIS);
+        grupMetode.add(rbDana);
         grupMetode.add(rbTransfer);
-        grupMetode.add(rbKasir);
+        grupMetode.add(rbGoPay);
     }
 
     public PembayaranPanel(Jadwal jadwal, int idUser, List<Kursi> kursiDipilih) {
@@ -47,9 +58,9 @@ public class PembayaranPanel extends javax.swing.JPanel {
 
         initComponents();
 
-        grupMetode.add(rbQRIS);
+        grupMetode.add(rbDana);
         grupMetode.add(rbTransfer);
-        grupMetode.add(rbKasir);
+        grupMetode.add(rbGoPay);
 
         Film film = new FilmRepository().getFilm(jadwal.getIdFilm());
         Studio studio = new StudioRepository().getStudio(jadwal.getIdStudio());
@@ -98,12 +109,12 @@ public class PembayaranPanel extends javax.swing.JPanel {
     private String getMetodePembayaran() {
         javax.swing.JRadioButton terpilih = null;
 
-        if (rbQRIS.isSelected()) {
-            terpilih = rbQRIS;
+        if (rbDana.isSelected()) {
+            terpilih = rbDana;
         } else if (rbTransfer.isSelected()) {
             terpilih = rbTransfer;
-        } else if (rbKasir.isSelected()) {
-            terpilih = rbKasir;
+        } else if (rbGoPay.isSelected()) {
+            terpilih = rbGoPay;
         }
 
         if (terpilih == null) {
@@ -120,153 +131,6 @@ public class PembayaranPanel extends javax.swing.JPanel {
 
         return metode;
     }
-    
-    private void simpanPemesanan() {
-        if (jadwal == null || kursiDipilih == null || kursiDipilih.isEmpty()) {
-            javax.swing.JOptionPane.showMessageDialog(
-                    this,
-                    "Data pemesanan tidak valid.",
-                    "Pemesanan gagal",
-                    javax.swing.JOptionPane.WARNING_MESSAGE
-            );
-            return;
-        }
-
-        if (idUser <= 0) {
-            javax.swing.JOptionPane.showMessageDialog(
-                    this,
-                    "User tidak valid. Silakan login kembali.",
-                    "Pemesanan gagal",
-                    javax.swing.JOptionPane.WARNING_MESSAGE
-            );
-            return;
-        }
-
-        String metode = getMetodePembayaran();
-
-        if (metode == null) {
-            javax.swing.JOptionPane.showMessageDialog(
-                    this,
-                    "Pilih metode pembayaran yang sesuai dengan database.",
-                    "Metode belum dipilih",
-                    javax.swing.JOptionPane.WARNING_MESSAGE
-            );
-            return;
-        }
-
-        double harga = jadwal.getHarga();
-        double total = harga * kursiDipilih.size();
-
-        String sqlPemesanan
-                = "INSERT INTO pemesanan "
-                + "(id_user, id_jadwal, tanggal_pesan, total_harga, status) "
-                + "VALUES (?, ?, ?, ?, 'Sukses')";
-
-        String sqlDetail
-                = "INSERT INTO detail_pemesanan "
-                + "(id_pemesanan, id_jadwal, id_kursi, harga) "
-                + "VALUES (?, ?, ?, ?)";
-
-        String sqlPembayaran
-                = "INSERT INTO pembayaran "
-                + "(id_pemesanan, metode, jumlah, tanggal_bayar, status) "
-                + "VALUES (?, ?, ?, ?, 'Sukses')";
-
-        try (java.sql.Connection conn
-                = com.mycompany.bioskop.repository.DatabaseUtil.getConnection()) {
-
-            conn.setAutoCommit(false);
-
-            try {
-                int idPemesanan;
-
-                try (java.sql.PreparedStatement stmt
-                        = conn.prepareStatement(
-                                sqlPemesanan,
-                                java.sql.Statement.RETURN_GENERATED_KEYS)) {
-
-                    stmt.setInt(1, idUser);
-                    stmt.setInt(2, jadwal.getIdJadwal());
-                    stmt.setObject(3, java.time.LocalDateTime.now());
-                    stmt.setDouble(4, total);
-
-                    stmt.executeUpdate();
-
-                    try (java.sql.ResultSet rs = stmt.getGeneratedKeys()) {
-                        if (!rs.next()) {
-                            throw new java.sql.SQLException(
-                                    "ID pemesanan gagal dibuat."
-                            );
-                        }
-
-                        idPemesanan = rs.getInt(1);
-                    }
-                }
-
-                try (java.sql.PreparedStatement stmt
-                        = conn.prepareStatement(sqlDetail)) {
-
-                    for (Kursi kursi : kursiDipilih) {
-                        stmt.setInt(1, idPemesanan);
-                        stmt.setInt(2, jadwal.getIdJadwal());
-                        stmt.setInt(3, kursi.getIdKursi());
-                        stmt.setDouble(4, harga);
-                        stmt.addBatch();
-                    }
-
-                    stmt.executeBatch();
-                }
-
-                try (java.sql.PreparedStatement stmt
-                        = conn.prepareStatement(sqlPembayaran)) {
-
-                    stmt.setInt(1, idPemesanan);
-                    stmt.setString(2, metode);
-                    stmt.setDouble(3, total);
-                    stmt.setObject(4, java.time.LocalDateTime.now());
-
-                    stmt.executeUpdate();
-                }
-
-                conn.commit();
-
-                javax.swing.JOptionPane.showMessageDialog(
-                        this,
-                        "Pemesanan berhasil!\n"
-                        + "ID Pemesanan: " + idPemesanan
-                        + "\nTotal: " + NumberFormat
-                                .getCurrencyInstance(new Locale("id", "ID"))
-                                .format(total),
-                        "Pemesanan berhasil",
-                        javax.swing.JOptionPane.INFORMATION_MESSAGE
-                );
-
-                java.awt.Window window
-                        = javax.swing.SwingUtilities.getWindowAncestor(this);
-
-                if (window instanceof UserMainFrame frame) {
-                    frame.tampilkanPanel(new RiwayatPanel(idUser));
-                }
-
-            } catch (java.sql.SQLException e) {
-                conn.rollback();
-                throw e;
-            } finally {
-                conn.setAutoCommit(true);
-            }
-
-        } catch (java.sql.SQLException e) {
-            javax.swing.JOptionPane.showMessageDialog(
-                    this,
-                    "Pemesanan gagal disimpan.\n"
-                    + "Kemungkinan kursi sudah dipesan atau database bermasalah.\n\n"
-                    + e.getMessage(),
-                    "Kesalahan Pemesanan",
-                    javax.swing.JOptionPane.ERROR_MESSAGE
-            );
-        }
-    }
-
     /**
      * This method is called from within the constructor to initialize the form.
      * WARNING: Do NOT modify this code. The content of this method is always
@@ -295,9 +159,9 @@ public class PembayaranPanel extends javax.swing.JPanel {
         lblDescKasir = new javax.swing.JLabel();
         lblSubMetodeBayar = new javax.swing.JLabel();
         lblDescTransfer = new javax.swing.JLabel();
-        rbQRIS = new javax.swing.JRadioButton();
+        rbDana = new javax.swing.JRadioButton();
         rbTransfer = new javax.swing.JRadioButton();
-        rbKasir = new javax.swing.JRadioButton();
+        rbGoPay = new javax.swing.JRadioButton();
         lblDescQRIS = new javax.swing.JLabel();
         pnlDetailBayar = new javax.swing.JPanel();
         lblDetailMetode = new javax.swing.JLabel();
@@ -479,16 +343,16 @@ public class PembayaranPanel extends javax.swing.JPanel {
         lblDescTransfer.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblDescTransfer.setText("Transfer melalui rekening bank");
 
-        rbQRIS.setFont(new java.awt.Font("Segoe UI", 1, 13)); // NOI18N
-        rbQRIS.setText("Dana");
-        rbQRIS.addActionListener(this::rbQRISActionPerformed);
+        rbDana.setFont(new java.awt.Font("Segoe UI", 1, 13)); // NOI18N
+        rbDana.setText("Dana");
+        rbDana.addActionListener(this::rbDanaActionPerformed);
 
         rbTransfer.setFont(new java.awt.Font("Segoe UI", 1, 13)); // NOI18N
         rbTransfer.setText("Bank");
 
-        rbKasir.setFont(new java.awt.Font("Segoe UI", 1, 13)); // NOI18N
-        rbKasir.setText("GoPay");
-        rbKasir.addActionListener(this::rbKasirActionPerformed);
+        rbGoPay.setFont(new java.awt.Font("Segoe UI", 1, 13)); // NOI18N
+        rbGoPay.setText("GoPay");
+        rbGoPay.addActionListener(this::rbGoPayActionPerformed);
 
         lblDescQRIS.setFont(new java.awt.Font("Segoe UI", 0, 12)); // NOI18N
         lblDescQRIS.setForeground(new java.awt.Color(110, 110, 110));
@@ -504,9 +368,9 @@ public class PembayaranPanel extends javax.swing.JPanel {
                 .addGroup(pnlMetodeBayarLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(lblMetodeBayar, javax.swing.GroupLayout.PREFERRED_SIZE, 150, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(lblSubMetodeBayar, javax.swing.GroupLayout.PREFERRED_SIZE, 270, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(rbQRIS)
+                    .addComponent(rbDana)
                     .addComponent(rbTransfer)
-                    .addComponent(rbKasir)
+                    .addComponent(rbGoPay)
                     .addGroup(pnlMetodeBayarLayout.createSequentialGroup()
                         .addGap(20, 20, 20)
                         .addGroup(pnlMetodeBayarLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -524,7 +388,7 @@ public class PembayaranPanel extends javax.swing.JPanel {
                 .addComponent(lblSubMetodeBayar, javax.swing.GroupLayout.PREFERRED_SIZE, 20, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(10, 10, 10)
                 .addGroup(pnlMetodeBayarLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(rbQRIS)
+                    .addComponent(rbDana)
                     .addGroup(pnlMetodeBayarLayout.createSequentialGroup()
                         .addGap(20, 20, 20)
                         .addComponent(lblDescQRIS, javax.swing.GroupLayout.PREFERRED_SIZE, 30, javax.swing.GroupLayout.PREFERRED_SIZE)))
@@ -538,7 +402,7 @@ public class PembayaranPanel extends javax.swing.JPanel {
                     .addGroup(pnlMetodeBayarLayout.createSequentialGroup()
                         .addGap(20, 20, 20)
                         .addComponent(lblDescKasir, javax.swing.GroupLayout.PREFERRED_SIZE, 30, javax.swing.GroupLayout.PREFERRED_SIZE))
-                    .addComponent(rbKasir)))
+                    .addComponent(rbGoPay)))
         );
 
         pnlDetailBayar.setBackground(new java.awt.Color(255, 255, 255));
@@ -677,17 +541,84 @@ public class PembayaranPanel extends javax.swing.JPanel {
         );
     }// </editor-fold>//GEN-END:initComponents
 
-    private void rbQRISActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_rbQRISActionPerformed
+    private void rbDanaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_rbDanaActionPerformed
         // TODO add your handling code here:
-    }//GEN-LAST:event_rbQRISActionPerformed
+    }//GEN-LAST:event_rbDanaActionPerformed
 
-    private void rbKasirActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_rbKasirActionPerformed
+    private void rbGoPayActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_rbGoPayActionPerformed
         // TODO add your handling code here:
-    }//GEN-LAST:event_rbKasirActionPerformed
+    }//GEN-LAST:event_rbGoPayActionPerformed
 
     private void btnBayarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBayarActionPerformed
         // TODO add your handling code here:
-        simpanPemesanan();
+        if (jadwal == null || kursiDipilih == null || kursiDipilih.isEmpty()) {
+            javax.swing.JOptionPane.showMessageDialog(
+                    this,
+                    "Data pemesanan tidak valid.",
+                    "Pemesanan gagal",
+                    javax.swing.JOptionPane.WARNING_MESSAGE
+            );
+            return;
+        }
+
+        if (idUser <= 0) {
+            javax.swing.JOptionPane.showMessageDialog(
+                    this,
+                    "User tidak valid. Silakan login kembali.",
+                    "Pemesanan gagal",
+                    javax.swing.JOptionPane.WARNING_MESSAGE
+            );
+            return;
+        }
+
+        String metode = getMetodePembayaran();
+
+        if (metode == null) {
+            javax.swing.JOptionPane.showMessageDialog(
+                    this,
+                    "Pilih metode pembayaran yang sesuai dengan database.",
+                    "Metode belum dipilih",
+                    javax.swing.JOptionPane.WARNING_MESSAGE
+            );
+            return;
+        }
+
+        double total = jadwal.getHarga() * kursiDipilih.size();
+
+        try {
+            pemesananService.simpanPemesanan(
+                    idUser,
+                    jadwal.getIdJadwal(),
+                    kursiDipilih,
+                    jadwal.getHarga(),
+                    metode
+            );
+
+            javax.swing.JOptionPane.showMessageDialog(
+                    this,
+                    "Pemesanan berhasil!\n"
+                    + "Total: " + total,
+                    "Pemesanan berhasil",
+                    javax.swing.JOptionPane.INFORMATION_MESSAGE
+            );
+
+            java.awt.Window window
+                    = javax.swing.SwingUtilities.getWindowAncestor(this);
+
+            if (window instanceof UserMainFrame frame) {
+                frame.tampilkanPanel(new RiwayatPanel(idUser));
+            }
+
+        } catch (SQLException e) {
+            javax.swing.JOptionPane.showMessageDialog(
+                    this,
+                    "Pemesanan gagal disimpan.\n"
+                    + "Kemungkinan kursi sudah dipesan atau database bermasalah.\n\n"
+                    + e.getMessage(),
+                    "Kesalahan Pemesanan",
+                    javax.swing.JOptionPane.ERROR_MESSAGE
+            );
+        }
     }//GEN-LAST:event_btnBayarActionPerformed
 
     private void btnKembaliActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnKembaliActionPerformed
@@ -733,8 +664,8 @@ public class PembayaranPanel extends javax.swing.JPanel {
     private javax.swing.JPanel pnlMetodeBayar;
     private javax.swing.JPanel pnlRingkasan;
     private javax.swing.JPanel pnlTotalBayar;
-    private javax.swing.JRadioButton rbKasir;
-    private javax.swing.JRadioButton rbQRIS;
+    private javax.swing.JRadioButton rbDana;
+    private javax.swing.JRadioButton rbGoPay;
     private javax.swing.JRadioButton rbTransfer;
     // End of variables declaration//GEN-END:variables
 }

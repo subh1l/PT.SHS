@@ -5,12 +5,13 @@
 /home/bill/Documents/kuliah/project/PT.SHS/Bioskop/src/main/java/com/mycompany/bioskop/entity/Kursi.java
 /home/bill/Documents/kuliah/project/PT.SHS/Bioskop/src/main/java/com/mycompany/bioskop/entity/Pembayaran.java
 /home/bill/Documents/kuliah/project/PT.SHS/Bioskop/src/main/java/com/mycompany/bioskop/entity/Pemesanan.java
-/home/bill/Documents/kuliah/project/PT.SHS/Bioskop/src/main/java/com/mycompany/bioskop/entity/Riwayat.java
 /home/bill/Documents/kuliah/project/PT.SHS/Bioskop/src/main/java/com/mycompany/bioskop/entity/Studio.java
 /home/bill/Documents/kuliah/project/PT.SHS/Bioskop/src/main/java/com/mycompany/bioskop/entity/User.java
 /home/bill/Documents/kuliah/project/PT.SHS/Bioskop/src/main/java/com/mycompany/bioskop/exception/AuthException.java
+/home/bill/Documents/kuliah/project/PT.SHS/Bioskop/src/main/java/com/mycompany/bioskop/exception/NotExistException.java
 /home/bill/Documents/kuliah/project/PT.SHS/Bioskop/src/main/java/com/mycompany/bioskop/exception/ValidasiException.java
 /home/bill/Documents/kuliah/project/PT.SHS/Bioskop/src/main/java/com/mycompany/bioskop/model/Laporan.java
+/home/bill/Documents/kuliah/project/PT.SHS/Bioskop/src/main/java/com/mycompany/bioskop/model/Riwayat.java
 /home/bill/Documents/kuliah/project/PT.SHS/Bioskop/src/main/java/com/mycompany/bioskop/repository/DatabaseUtil.java
 /home/bill/Documents/kuliah/project/PT.SHS/Bioskop/src/main/java/com/mycompany/bioskop/repository/DetailPesananRepository.java
 /home/bill/Documents/kuliah/project/PT.SHS/Bioskop/src/main/java/com/mycompany/bioskop/repository/FilmRepository.java
@@ -24,6 +25,7 @@
 /home/bill/Documents/kuliah/project/PT.SHS/Bioskop/src/main/java/com/mycompany/bioskop/repository/UserRepository.java
 /home/bill/Documents/kuliah/project/PT.SHS/Bioskop/src/main/java/com/mycompany/bioskop/service/AuthService.java
 /home/bill/Documents/kuliah/project/PT.SHS/Bioskop/src/main/java/com/mycompany/bioskop/service/FilmService.java
+/home/bill/Documents/kuliah/project/PT.SHS/Bioskop/src/main/java/com/mycompany/bioskop/service/JadwalService.java
 /home/bill/Documents/kuliah/project/PT.SHS/Bioskop/src/main/java/com/mycompany/bioskop/view/AdminMainFrame.java
 /home/bill/Documents/kuliah/project/PT.SHS/Bioskop/src/main/java/com/mycompany/bioskop/view/BerandaPanel.java
 /home/bill/Documents/kuliah/project/PT.SHS/Bioskop/src/main/java/com/mycompany/bioskop/view/FilmPanel.java

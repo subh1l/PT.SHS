@@ -4,12 +4,15 @@
  */
 package com.mycompany.bioskop.view;
 
+import com.mycompany.bioskop.exception.ValidasiException;
 import com.mycompany.bioskop.model.Laporan;
 import com.mycompany.bioskop.repository.LaporanRepository;
+import com.mycompany.bioskop.service.LaporanService;
+import java.sql.SQLException;
 import java.time.LocalDate;
-import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.List;
+import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
 
 /**
@@ -18,7 +21,9 @@ import javax.swing.table.DefaultTableModel;
  */
 public class LaporanPanel extends javax.swing.JPanel {
 
-    LaporanRepository laporanRepository = new LaporanRepository();
+    private final LaporanRepository laporanRepository = new LaporanRepository();
+    private final LaporanService laporanService
+            = new LaporanService(laporanRepository);
     /**
      * Creates new form LaporanPanel
      */
@@ -361,38 +366,52 @@ public class LaporanPanel extends javax.swing.JPanel {
 
     private void btnMuatDataActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnMuatDataActionPerformed
         // TODO add your handling code here:
-        renderTable(true);
-        findMax();
-        findTotal();
-        findSales();
-        
+        renderTable(true);  
     }//GEN-LAST:event_btnMuatDataActionPerformed
 
-    private void renderTable(boolean filter) {
-        List<Laporan> reports;
-        if (filter) {
-            LocalDate from = toLocalDate((java.util.Date) spnDariTanggal.getValue());
-            LocalDate till = toLocalDate((java.util.Date) spnSampaiTanggal.getValue());
-            reports = laporanRepository.getLaporan(from, till);
-        } else {
-            reports = laporanRepository.getAllLaporan();
-        }
+    public void renderTable(boolean filter) {
+        try {
+            List<Laporan> reports;
 
-        DefaultTableModel model = (DefaultTableModel) tblLaporan.getModel();
-        model.setRowCount(0);
-        int num = 0;
+            if (filter) {
+                LocalDate from = toLocalDate(
+                        (java.util.Date) spnDariTanggal.getValue());
+                LocalDate till = toLocalDate(
+                        (java.util.Date) spnSampaiTanggal.getValue());
 
-        for (Laporan l : reports) {
-            Object[] rowData = {
-                ++num,
-                l.getTanggal(),
-                l.getFilm(),
-                l.getStudio(),
-                l.getJam(),
-                l.getJumlah(),
-                l.getHarga()
-            };
-            model.addRow(rowData);
+                reports = laporanService.getLaporan(from, till);
+            } else {
+                reports = laporanService.getAllLaporan();
+            }
+
+            DefaultTableModel model
+                    = (DefaultTableModel) tblLaporan.getModel();
+            model.setRowCount(0);
+
+            int num = 0;
+
+            for (Laporan l : reports) {
+                model.addRow(new Object[]{
+                    ++num,
+                    l.getTanggal(),
+                    l.getFilm(),
+                    l.getStudio(),
+                    l.getJam(),
+                    l.getJumlah(),
+                    l.getHarga()
+                });
+            }
+
+            findMax();
+            findTotal();
+            findSales();
+
+        } catch (ValidasiException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage());
+
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(this,
+                    "Gagal memuat laporan: " + e.getMessage());
         }
     }
 
