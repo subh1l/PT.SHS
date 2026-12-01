@@ -5,8 +5,13 @@
 package com.mycompany.bioskop.view;
 
 import com.mycompany.bioskop.entity.Film;
+import com.mycompany.bioskop.exception.NotExistException;
+import com.mycompany.bioskop.exception.ValidasiException;
 import com.mycompany.bioskop.repository.FilmRepository;
+import com.mycompany.bioskop.service.FilmService;
+import java.sql.SQLException;
 import java.util.List;
+import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
 
 /**
@@ -15,6 +20,7 @@ import javax.swing.table.DefaultTableModel;
  */
 public class FilmPanel extends javax.swing.JPanel {
     private final FilmRepository filmRepository = new FilmRepository();
+    private final FilmService filmService = new FilmService(filmRepository);
     
     /**
      * Creates new form FilmPanel
@@ -372,29 +378,41 @@ public class FilmPanel extends javax.swing.JPanel {
 
     private void btnUbahActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnUbahActionPerformed
         // TODO add your handling code here:
-            String title = txtJudul.getText();
-            String synopsis = txtSinopsis.getText();
-            String genre = (String)cmbGenre.getSelectedItem();
-            String rating = (String)cmbRating.getSelectedItem();
-            int duration = (int)spnDurasi.getValue();
-            String status;
-            if(rbTayang.isSelected()){
-                status = "Tayang";
-            }else if(rbSegera.isSelected()){
-                status = "Segera";
-            }else{
-                throw new IllegalArgumentException("status cannot be empty");
-            }
-            
-            int viewRow = tblDaftarFilm.getSelectedRow();
-            if(viewRow != -1){
-                int modelRow = tblDaftarFilm.convertRowIndexToModel(viewRow);
-                int id = (int)tblDaftarFilm.getModel().getValueAt(modelRow, 0);
-                Film film = new Film(id, title, genre, duration, rating, synopsis, status);
-                filmRepository.updateFilm(film);
-            }
+        int viewRow = tblDaftarFilm.getSelectedRow();
+
+        if (viewRow == -1) {
+            JOptionPane.showMessageDialog(this, "Pilih film yang ingin diubah.");
+            return;
+        }
+
+        int modelRow = tblDaftarFilm.convertRowIndexToModel(viewRow);
+        int id = (int) tblDaftarFilm.getModel().getValueAt(modelRow, 0);
+
+        String judul = txtJudul.getText();
+        String genre = (String) cmbGenre.getSelectedItem();
+        String durasi = String.valueOf(spnDurasi.getValue());
+        String rating = (String) cmbRating.getSelectedItem();
+        String sinopsis = txtSinopsis.getText();
+
+        String status = "";
+        if (rbTayang.isSelected()) {
+            status = "Tayang";
+        } else if (rbSegera.isSelected()) {
+            status = "Segera";
+        }
+
+        try {
+            filmService.ubah(id, judul, genre, durasi, rating, sinopsis, status);
+            JOptionPane.showMessageDialog(this, "Film berhasil diubah.");
             resetFields();
             renderTable();
+
+        } catch (ValidasiException | NotExistException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage());
+
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(this, "Gagal mengubah film: " + e.getMessage());
+        }
     }//GEN-LAST:event_btnUbahActionPerformed
 
     private void cmbGenreActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_cmbGenreActionPerformed
@@ -407,56 +425,93 @@ public class FilmPanel extends javax.swing.JPanel {
 
     private void btnTambahActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnTambahActionPerformed
         // TODO add your handling code here:
-        String title = txtJudul.getText();
-        String synopsis = txtSinopsis.getText();
-        String genre = (String)cmbGenre.getSelectedItem();
-        String rating = (String)cmbRating.getSelectedItem();
-        int duration = (int)spnDurasi.getValue();
-        String status;
-        if(rbTayang.isSelected()){
+        String judul = txtJudul.getText();
+        String sinopsis = txtSinopsis.getText();
+        String genre = (String) cmbGenre.getSelectedItem();
+        String rating = (String) cmbRating.getSelectedItem();
+        String durasi = String.valueOf(spnDurasi.getValue());
+
+        String status = "";
+        if (rbTayang.isSelected()) {
             status = "Tayang";
-        }else if(rbSegera.isSelected()){
+        } else if (rbSegera.isSelected()) {
             status = "Segera";
-        }else{
-            throw new IllegalArgumentException("status cannot be empty");
         }
-        
-        Film film = new Film(0, title, genre, duration, rating, synopsis, status);
-        filmRepository.addFilm(film);
-        resetFields();
-        renderTable();
+
+        try {
+            filmService.tambah(judul, genre, durasi, rating, sinopsis, status);
+            JOptionPane.showMessageDialog(this, "Film berhasil ditambahkan.");
+            resetFields();
+            renderTable();
+
+        } catch (ValidasiException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage());
+
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(this, "Gagal menambahkan film: " + e.getMessage());
+        }
     }//GEN-LAST:event_btnTambahActionPerformed
 
     private void btnHapusActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnHapusActionPerformed
         // TODO add your handling code here:
         int viewRow = tblDaftarFilm.getSelectedRow();
-        if(viewRow != -1){
-            int modelRow = tblDaftarFilm.convertRowIndexToModel(viewRow);
-            Object id = tblDaftarFilm.getModel().getValueAt(modelRow, 0);
-            filmRepository.deleteFilm((int)id);
+
+        if (viewRow == -1) {
+            JOptionPane.showMessageDialog(this, "Pilih film yang ingin dihapus.");
+            return;
         }
-        resetFields();
-        renderTable();
+
+        int confirm = JOptionPane.showConfirmDialog(
+                this,
+                "Yakin ingin menghapus film ini beserta jadwal terkait?",
+                "Konfirmasi",
+                JOptionPane.YES_NO_OPTION
+        );
+
+        if (confirm != JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        int modelRow = tblDaftarFilm.convertRowIndexToModel(viewRow);
+        int id = (int) tblDaftarFilm.getModel().getValueAt(modelRow, 0);
+
+        try {
+            filmService.hapus(id);
+            JOptionPane.showMessageDialog(this, "Film berhasil dihapus.");
+            resetFields();
+            renderTable();
+
+        } catch (NotExistException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage());
+
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(this, "Gagal menghapus film: " + e.getMessage());
+        }
     }//GEN-LAST:event_btnHapusActionPerformed
     
-    private void renderTable(){
-        List<Film> films = filmRepository.getAllFilm();
-        DefaultTableModel model = (DefaultTableModel)tblDaftarFilm.getModel();
-        model.setRowCount(0);
-        
-        for(Film f : films){
-            Object[] rowData = {
-            f.getIdFilm(),
-            f.getJudul(),
-            f.getGenre(),
-            f.getDurasiMenit(),
-            f.getRatingUsia(),
-            f.getStatus(),
-            };
-            model.addRow(rowData);
+    private void renderTable() {
+        try {
+            List<Film> films = filmService.getAllFilm();
+
+            DefaultTableModel model = (DefaultTableModel) tblDaftarFilm.getModel();
+            model.setRowCount(0);
+
+            for (Film f : films) {
+                model.addRow(new Object[]{
+                    f.getIdFilm(),
+                    f.getJudul(),
+                    f.getGenre(),
+                    f.getDurasiMenit(),
+                    f.getRatingUsia(),
+                    f.getStatus()
+                });
+            }
+
+            lblJumlah.setText("Jumlah data : " + films.size() + " film");
+
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(this, "Gagal memuat film: " + e.getMessage());
         }
-        int jumlah = filmRepository.getAmount();
-        lblJumlah.setText("Jumlah data : " + jumlah + " film");
     }
     
     private void tableListener(){
@@ -472,7 +527,17 @@ public class FilmPanel extends javax.swing.JPanel {
                 int durasi = (int)tblDaftarFilm.getModel().getValueAt(modelRow, 3);
                 String status = (String)tblDaftarFilm.getModel().getValueAt(modelRow, 5);
                 String rating = (String)tblDaftarFilm.getModel().getValueAt(modelRow, 4);
-                String sinopsis = filmRepository.getFilm((int)tblDaftarFilm.getModel().getValueAt(modelRow, 0)).getSinopsis();
+                try {
+                    Film film = filmService.getFilm(
+                            (int) tblDaftarFilm.getModel().getValueAt(modelRow, 0)
+                    );
+                    txtSinopsis.setText(film.getSinopsis());
+                } catch (SQLException ex) {
+                    JOptionPane.showMessageDialog(
+                            this,
+                            "Gagal memuat sinopsis: " + ex.getMessage()
+                    );
+                }
                 txtJudul.setText(title);
                 cmbGenre.setSelectedItem(genre);
                 spnDurasi.setValue(durasi);
@@ -484,7 +549,6 @@ public class FilmPanel extends javax.swing.JPanel {
                     grpStatus.clearSelection();
                 }
                 cmbRating.setSelectedItem(rating);
-                txtSinopsis.setText(sinopsis);
             }
         });
     }

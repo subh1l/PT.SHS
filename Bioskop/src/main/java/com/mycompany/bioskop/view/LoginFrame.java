@@ -4,10 +4,11 @@
  */
 package com.mycompany.bioskop.view;
 
-import com.mycompany.bioskop.repository.DatabaseUtil;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
+import com.mycompany.bioskop.entity.User;
+import com.mycompany.bioskop.exception.AuthException;
+import com.mycompany.bioskop.repository.UserRepository;
+import com.mycompany.bioskop.service.AuthService;
+import java.sql.SQLException;
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
 
@@ -18,6 +19,8 @@ import javax.swing.JOptionPane;
 public class LoginFrame extends javax.swing.JFrame {
     
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(LoginFrame.class.getName());
+    private final AuthService authService
+            = new AuthService(new UserRepository());
 
     /**
      * Creates new form LoginFrame
@@ -141,83 +144,39 @@ public class LoginFrame extends javax.swing.JFrame {
 
     private void btnLoginActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLoginActionPerformed
         // TODO add your handling code here:
-        String email = txtEmail.getText().trim().toLowerCase();
+        String email = txtEmail.getText();
         String password = new String(txtPassword.getPassword());
 
-        if (email.isEmpty() || password.isEmpty()) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Email dan password harus diisi!"
-            );
-            return;
-        }
+        try {
+            User user = authService.login(email, password);
 
-        String sql = "SELECT id_user, nama, role FROM user "
-                + "WHERE email = ? AND password = ?";
+            if ("admin".equalsIgnoreCase(user.getRole())) {
+                AdminMainFrame adminFrame = new AdminMainFrame();
+                adminFrame.setLocationRelativeTo(null);
+                adminFrame.setVisible(true);
 
-        try (
-                Connection conn = DatabaseUtil.getConnection(); PreparedStatement pst = conn.prepareStatement(sql)) {
+            } else if ("user".equalsIgnoreCase(user.getRole())) {
+                UserMainFrame userFrame = new UserMainFrame(user.getIdUser());
+                userFrame.setLocationRelativeTo(null);
+                userFrame.setVisible(true);
 
-            pst.setString(1, email);
-            pst.setString(2, password);
-
-            try (ResultSet rs = pst.executeQuery()) {
-
-                if (!rs.next()) {
-                    JOptionPane.showMessageDialog(
-                            this,
-                            "Email atau password salah!",
-                            "Login Gagal",
-                            JOptionPane.WARNING_MESSAGE
-                    );
-                    return;
-                }
-
-                int idUser = rs.getInt("id_user");
-                String nama = rs.getString("nama");
-                String role = rs.getString("role");
-
-                if ("admin".equalsIgnoreCase(role)) {
-
-                    AdminMainFrame adminFrame = new AdminMainFrame();
-                    adminFrame.setLocationRelativeTo(null);
-                    adminFrame.setVisible(true);
-
-                } else if ("user".equalsIgnoreCase(role)) {
-
-                    UserMainFrame userFrame = new UserMainFrame(idUser);
-                    userFrame.setLocationRelativeTo(null);
-                    userFrame.setVisible(true);
-
-                } else {
-
-                    JOptionPane.showMessageDialog(
-                            this,
-                            "Role akun tidak dikenali!",
-                            "Login Gagal",
-                            JOptionPane.WARNING_MESSAGE
-                    );
-                    return;
-                }
-
-                JOptionPane.showMessageDialog(
-                        null,
-                        "Selamat datang, " + nama + "!"
-                );
-
-                dispose();
+            } else {
+                JOptionPane.showMessageDialog(this, "Role akun tidak valid.");
+                return;
             }
 
-        } catch (java.sql.SQLException ex) {
+            JOptionPane.showMessageDialog(this,
+                    "Selamat datang, " + user.getNama() + "!");
+            dispose();
 
-            logger.log(java.util.logging.Level.SEVERE, "Login database error", ex);
+        } catch (AuthException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage(),
+                    "Login Gagal", JOptionPane.WARNING_MESSAGE);
 
-            JOptionPane.showMessageDialog(
-                    this,
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(this,
                     "Tidak dapat terhubung ke database. Silakan coba lagi.",
-                    "Database Error",
-                    JOptionPane.ERROR_MESSAGE
-            );
+                    "Database Error", JOptionPane.ERROR_MESSAGE);
         }
     }//GEN-LAST:event_btnLoginActionPerformed
 
@@ -229,6 +188,10 @@ public class LoginFrame extends javax.swing.JFrame {
         this.dispose();
     }//GEN-LAST:event_BtnRegisterActionPerformed
    
+    public void reset(){
+        txtEmail.setText("");
+        txtPassword.setText("");
+    }
     /**
      * @param args the command line arguments
      */

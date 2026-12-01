@@ -3,8 +3,10 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JPanel.java to edit this template
  */
 package com.mycompany.bioskop.view;
-import com.mycompany.bioskop.entity.Riwayat;
+import com.mycompany.bioskop.model.Riwayat;
 import com.mycompany.bioskop.repository.RiwayatRepository;
+import com.mycompany.bioskop.service.RiwayatService;
+import java.sql.SQLException;
 import java.util.List;
 import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
@@ -15,6 +17,8 @@ import javax.swing.table.DefaultTableModel;
  */
 public class RiwayatPanel extends javax.swing.JPanel {
     private int idUser;
+    private final RiwayatService riwayatService
+            = new RiwayatService(new RiwayatRepository());
     
     /**
      * Creates new form RiwayatPanel
@@ -38,35 +42,44 @@ public class RiwayatPanel extends javax.swing.JPanel {
     @SuppressWarnings("unchecked")
     
     private void tampilkanRiwayat() {
-        RiwayatRepository repository = new RiwayatRepository();
-        DefaultTableModel model = (DefaultTableModel) tblRiwayat.getModel();
+        DefaultTableModel model
+                = (DefaultTableModel) tblRiwayat.getModel();
 
         model.setRowCount(0);
 
-        List<Riwayat> data =
-            repository.getRiwayatByUser(idUser);
+        try {
+            List<Riwayat> data
+                    = riwayatService.getRiwayatByUser(idUser);
 
-        for (Riwayat riwayat : data) {
+            for (Riwayat riwayat : data) {
+                model.addRow(new Object[]{
+                    riwayat.getIdPemesanan(),
+                    riwayat.getFilm(),
+                    riwayat.getTanggal(),
+                    riwayat.getJam(),
+                    riwayat.getStudio(),
+                    riwayat.getKursi(),
+                    riwayat.getTotalHarga(),
+                    riwayat.getStatus()
+                });
+            }
 
-            model.addRow(new Object[]{
-                riwayat.getIdPemesanan(),
-                riwayat.getFilm(),
-                riwayat.getTanggal(),
-                riwayat.getJam(),
-                riwayat.getStudio(),
-                riwayat.getKursi(),
-                riwayat.getTotalHarga(),
-                riwayat.getStatus()
-            });
-        }
+            if (data.isEmpty()) {
+                lblSubRiwayat.setText(
+                        "Belum ada riwayat pemesanan tiket."
+                );
+            } else {
+                lblSubRiwayat.setText(
+                        "Daftar tiket yang pernah kamu pesan."
+                );
+            }
 
-        if (data.isEmpty()) {
-            lblSubRiwayat.setText(
-                "Belum ada riwayat pemesanan tiket."
-            );
-        } else {
-            lblSubRiwayat.setText(
-                "Daftar tiket yang pernah kamu pesan."
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Gagal memuat riwayat pemesanan: " + e.getMessage(),
+                    "Kesalahan Database",
+                    JOptionPane.ERROR_MESSAGE
             );
         }
     }
@@ -188,40 +201,49 @@ public class RiwayatPanel extends javax.swing.JPanel {
 
         if (baris == -1) {
             JOptionPane.showMessageDialog(
-                this,
-                "Silakan pilih pesanan terlebih dahulu!"
+                    this,
+                    "Silakan pilih pesanan terlebih dahulu!"
             );
             return;
         }
 
         int idPemesanan = Integer.parseInt(
-            tblRiwayat.getValueAt(baris, 0).toString()
+                tblRiwayat.getValueAt(baris, 0).toString()
         );
 
-        RiwayatRepository repository = new RiwayatRepository();
-        List<Riwayat> data = repository.getRiwayatByUser(idUser);
+        try {
+            List<Riwayat> data
+                    = riwayatService.getRiwayatByUser(idUser);
 
-        Riwayat riwayat = null;
+            Riwayat riwayat = null;
 
-        for (Riwayat r : data) {
-            if (r.getIdPemesanan() == idPemesanan) {
-                riwayat = r;
-                break;
+            for (Riwayat r : data) {
+                if (r.getIdPemesanan() == idPemesanan) {
+                    riwayat = r;
+                    break;
+                }
             }
-        }
 
-        if (riwayat == null) {
+            if (riwayat == null) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Data tiket tidak ditemukan!"
+                );
+                return;
+            }
+
+            UserMainFrame frame = (UserMainFrame) javax.swing.SwingUtilities.getWindowAncestor(this);
+
+            frame.tampilkanPanel(new TicketPanel(riwayat, idUser));
+
+        } catch (SQLException e) {
             JOptionPane.showMessageDialog(
-                this,
-                "Data tiket tidak ditemukan!"
+                    this,
+                    "Gagal memuat tiket: " + e.getMessage(),
+                    "Kesalahan Database",
+                    JOptionPane.ERROR_MESSAGE
             );
-            return;
         }
-
-        UserMainFrame frame = (UserMainFrame)
-            javax.swing.SwingUtilities.getWindowAncestor(this);
-
-        frame.tampilkanPanel(new TicketPanel(riwayat, idUser));
     }//GEN-LAST:event_btnLihatTiketActionPerformed
 
     private void btnKembaliActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnKembaliActionPerformed

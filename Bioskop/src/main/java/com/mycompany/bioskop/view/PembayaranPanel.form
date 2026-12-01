@@ -368,9 +368,9 @@
                   <Group type="103" groupAlignment="0" attributes="0">
                       <Component id="lblMetodeBayar" min="-2" pref="150" max="-2" attributes="0"/>
                       <Component id="lblSubMetodeBayar" min="-2" pref="270" max="-2" attributes="0"/>
-                      <Component id="rbQRIS" min="-2" max="-2" attributes="0"/>
+                      <Component id="rbDana" min="-2" max="-2" attributes="0"/>
                       <Component id="rbTransfer" min="-2" max="-2" attributes="0"/>
-                      <Component id="rbKasir" min="-2" max="-2" attributes="0"/>
+                      <Component id="rbGoPay" min="-2" max="-2" attributes="0"/>
                       <Group type="102" attributes="0">
                           <EmptySpace min="20" pref="20" max="-2" attributes="0"/>
                           <Group type="103" groupAlignment="0" attributes="0">
@@ -393,7 +393,7 @@
                   <Component id="lblSubMetodeBayar" min="-2" pref="20" max="-2" attributes="0"/>
                   <EmptySpace min="10" pref="10" max="-2" attributes="0"/>
                   <Group type="103" groupAlignment="0" attributes="0">
-                      <Component id="rbQRIS" min="-2" max="-2" attributes="0"/>
+                      <Component id="rbDana" min="-2" max="-2" attributes="0"/>
                       <Group type="102" attributes="0">
                           <EmptySpace min="20" pref="20" max="-2" attributes="0"/>
                           <Component id="lblDescQRIS" min="-2" pref="30" max="-2" attributes="0"/>
@@ -412,7 +412,7 @@
                           <EmptySpace min="20" pref="20" max="-2" attributes="0"/>
                           <Component id="lblDescKasir" min="-2" pref="30" max="-2" attributes="0"/>
                       </Group>
-                      <Component id="rbKasir" min="-2" max="-2" attributes="0"/>
+                      <Component id="rbGoPay" min="-2" max="-2" attributes="0"/>
                   </Group>
               </Group>
           </Group>
@@ -467,7 +467,7 @@
             <Property name="text" type="java.lang.String" value="Transfer melalui rekening bank"/>
           </Properties>
         </Component>
-        <Component class="javax.swing.JRadioButton" name="rbQRIS">
+        <Component class="javax.swing.JRadioButton" name="rbDana">
           <Properties>
             <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
               <Font name="Segoe UI" size="13" style="1"/>
@@ -475,7 +475,7 @@
             <Property name="text" type="java.lang.String" value="Dana"/>
           </Properties>
           <Events>
-            <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="rbQRISActionPerformed"/>
+            <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="rbDanaActionPerformed"/>
           </Events>
         </Component>
         <Component class="javax.swing.JRadioButton" name="rbTransfer">
@@ -486,7 +486,7 @@
             <Property name="text" type="java.lang.String" value="Bank"/>
           </Properties>
         </Component>
-        <Component class="javax.swing.JRadioButton" name="rbKasir">
+        <Component class="javax.swing.JRadioButton" name="rbGoPay">
           <Properties>
             <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
               <Font name="Segoe UI" size="13" style="1"/>
@@ -494,7 +494,7 @@
             <Property name="text" type="java.lang.String" value="GoPay"/>
           </Properties>
           <Events>
-            <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="rbKasirActionPerformed"/>
+            <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="rbGoPayActionPerformed"/>
           </Events>
         </Component>
         <Component class="javax.swing.JLabel" name="lblDescQRIS">

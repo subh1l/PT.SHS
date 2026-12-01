@@ -15,8 +15,12 @@ import javax.swing.JPanel;
 public class AdminMainFrame extends javax.swing.JFrame {
     
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(AdminMainFrame.class.getName());
-    private CardLayout cardLayout;
-    private JPanel contentContainer;
+    private final CardLayout cardLayout;
+    private final JPanel contentContainer;
+    private final FilmPanel filmPanel = new FilmPanel();
+    private final StudioPanel studioPanel = new StudioPanel();
+    private final JadwalPanel jadwalPanel = new JadwalPanel();
+    private final LaporanPanel laporanPanel = new LaporanPanel();
 
     /**
      * Creates new form AdminMainFrame
@@ -24,10 +28,6 @@ public class AdminMainFrame extends javax.swing.JFrame {
     public AdminMainFrame() {
         initComponents();
         
-        FilmPanel filmPanel = new FilmPanel();
-        StudioPanel studioPanel = new StudioPanel();
-        JadwalPanel jadwalPanel = new JadwalPanel();
-        LaporanPanel laporanPanel = new LaporanPanel();
         
         cardLayout = new CardLayout();
         contentContainer = new JPanel(cardLayout);
@@ -245,11 +245,21 @@ public class AdminMainFrame extends javax.swing.JFrame {
     private void btnMenuJadwalActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnMenuJadwalActionPerformed
         // TODO add your handling code here:
         cardLayout.show(contentContainer, "JADWAL");
+
+        try {
+            jadwalPanel.renderTable();
+        } catch (java.sql.SQLException e) {
+            javax.swing.JOptionPane.showMessageDialog(
+                    this,
+                    "Gagal memuat data jadwal: " + e.getMessage()
+            );
+        }
     }//GEN-LAST:event_btnMenuJadwalActionPerformed
 
     private void btnMenuLaporanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnMenuLaporanActionPerformed
         // TODO add your handling code here:
         cardLayout.show(contentContainer, "LAPORAN");
+        laporanPanel.renderTable(false);
     }//GEN-LAST:event_btnMenuLaporanActionPerformed
 
     private void btnLogoutActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLogoutActionPerformed

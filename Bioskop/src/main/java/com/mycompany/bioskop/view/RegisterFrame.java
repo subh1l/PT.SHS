@@ -4,6 +4,13 @@
  */
 package com.mycompany.bioskop.view;
 
+import com.mycompany.bioskop.exception.AuthException;
+import com.mycompany.bioskop.repository.UserRepository;
+import com.mycompany.bioskop.service.AuthService;
+import java.sql.SQLException;
+import javax.swing.JFrame;
+import javax.swing.JOptionPane;
+
 /**
  *
  * @author bill
@@ -11,19 +18,15 @@ package com.mycompany.bioskop.view;
 public class RegisterFrame extends javax.swing.JFrame {
 
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(RegisterFrame.class.getName());
+    private final AuthService authService
+            = new AuthService(new UserRepository());
 
     /**
      * Creates new form RegisterFrame
      */
     public RegisterFrame() {
         initComponents();
-
-        addWindowListener(new java.awt.event.WindowAdapter() {
-            @Override
-            public void windowClosing(java.awt.event.WindowEvent e) {
-                new LoginFrame().setVisible(true);
-            }
-        });
+        
     }
 
     /**
@@ -156,50 +159,26 @@ public class RegisterFrame extends javax.swing.JFrame {
         String konfirmasi = new String(txtKonfirmasi.getPassword());
 
         try {
-            com.mycompany.bioskop.service.AuthService authService
-                    = new com.mycompany.bioskop.service.AuthService(
-                            new com.mycompany.bioskop.repository.UserRepository()
-                    );
-
             authService.register(nama, email, password, konfirmasi);
-
-            javax.swing.JOptionPane.showMessageDialog(
-                    this,
-                    "Registrasi berhasil! Silakan login.",
-                    "Berhasil",
-                    javax.swing.JOptionPane.INFORMATION_MESSAGE
-            );
-
-            new LoginFrame().setVisible(true);
+            javax.swing.JOptionPane.showMessageDialog(rootPane, "Registrasi berhasil! Silakan login.", "Berhasil", JOptionPane.INFORMATION_MESSAGE);
+            LoginFrame loginFrame = new LoginFrame();
+            loginFrame.setLocationRelativeTo(null);
+            loginFrame.setVisible(true);
             this.dispose();
 
-        } catch (com.mycompany.bioskop.exception.AuthException e) {
+        } catch (AuthException e) {
+            javax.swing.JOptionPane.showMessageDialog(rootPane, e.getMessage(), "Registrasi Gagal", JOptionPane.WARNING_MESSAGE);
 
-            javax.swing.JOptionPane.showMessageDialog(
-                    this,
-                    e.getMessage(),
-                    "Registrasi Gagal",
-                    javax.swing.JOptionPane.WARNING_MESSAGE
-            );
-
-        } catch (java.sql.SQLException e) {
-
-            java.util.logging.Logger.getLogger(RegisterFrame.class.getName())
-                    .log(java.util.logging.Level.SEVERE, null, e);
-
-            javax.swing.JOptionPane.showMessageDialog(
-                    this,
-                    "Gagal menyimpan data. Periksa koneksi database.",
-                    "Database Error",
-                    javax.swing.JOptionPane.ERROR_MESSAGE
-            );
+        } catch (SQLException e) {
+            javax.swing.JOptionPane.showMessageDialog(rootPane, "Gagal menyimpan data. Periksa koneksi database.", "Database Error", JOptionPane.ERROR_MESSAGE);
         }
     }//GEN-LAST:event_btnDaftarActionPerformed
 
     private void lblLoginMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_lblLoginMouseClicked
         // TODO add your handling code here:
-
-        new LoginFrame().setVisible(true);
+        JFrame loginFrame = new LoginFrame();
+        loginFrame.setLocationRelativeTo(null);
+        loginFrame.setVisible(true);
         this.dispose();
 
     }//GEN-LAST:event_lblLoginMouseClicked

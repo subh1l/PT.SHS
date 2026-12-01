@@ -5,7 +5,6 @@
 package com.mycompany.bioskop.view;
 
 import java.awt.CardLayout;
-import java.awt.HeadlessException;
 import javax.swing.*;
 
 /**

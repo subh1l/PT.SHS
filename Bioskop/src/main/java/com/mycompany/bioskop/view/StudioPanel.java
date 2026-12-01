@@ -4,10 +4,13 @@
  */
 package com.mycompany.bioskop.view;
 
-import com.mycompany.bioskop.entity.Film;
 import com.mycompany.bioskop.entity.Studio;
+import com.mycompany.bioskop.exception.NotExistException;
+import com.mycompany.bioskop.exception.ValidasiException;
 import com.mycompany.bioskop.repository.StudioRepository;
+import com.mycompany.bioskop.service.StudioService;
 import java.util.List;
+import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
 
 /**
@@ -17,6 +20,7 @@ import javax.swing.table.DefaultTableModel;
 public class StudioPanel extends javax.swing.JPanel {
 
     private final StudioRepository studioRepository = new StudioRepository();
+    private final StudioService studioService = new StudioService(studioRepository);
     /**
      * Creates new form StudioPanel
      */
@@ -51,6 +55,7 @@ public class StudioPanel extends javax.swing.JPanel {
         btnSimpan = new javax.swing.JButton();
         jPanel3 = new javax.swing.JPanel();
         lblTambahStudio = new javax.swing.JLabel();
+        btnhapus = new javax.swing.JButton();
         pnlDaftar = new javax.swing.JPanel();
         lblJumlahData = new javax.swing.JLabel();
         jPanel6 = new javax.swing.JPanel();
@@ -162,26 +167,36 @@ public class StudioPanel extends javax.swing.JPanel {
                 .addContainerGap(11, Short.MAX_VALUE))
         );
 
+        btnhapus.setFont(new java.awt.Font("Times New Roman", 1, 13)); // NOI18N
+        btnhapus.setText("Hapus");
+        btnhapus.addActionListener(this::btnhapusActionPerformed);
+
         javax.swing.GroupLayout pnlFormLayout = new javax.swing.GroupLayout(pnlForm);
         pnlForm.setLayout(pnlFormLayout);
         pnlFormLayout.setHorizontalGroup(
             pnlFormLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(pnlFormLayout.createSequentialGroup()
-                .addGap(38, 38, 38)
-                .addComponent(lblGambar, javax.swing.GroupLayout.PREFERRED_SIZE, 134, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(91, 91, 91)
                 .addGroup(pnlFormLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(lblKapasitas, javax.swing.GroupLayout.PREFERRED_SIZE, 73, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(lblNamaStudio, javax.swing.GroupLayout.PREFERRED_SIZE, 102, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addGroup(pnlFormLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
-                        .addComponent(txtKapasitas, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, 196, Short.MAX_VALUE)
-                        .addComponent(txtNamaStudio, javax.swing.GroupLayout.Alignment.LEADING)))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addGroup(pnlFormLayout.createSequentialGroup()
+                        .addGap(38, 38, 38)
+                        .addComponent(lblGambar, javax.swing.GroupLayout.PREFERRED_SIZE, 134, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addGap(91, 91, 91)
+                        .addGroup(pnlFormLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(lblKapasitas, javax.swing.GroupLayout.PREFERRED_SIZE, 73, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(lblNamaStudio, javax.swing.GroupLayout.PREFERRED_SIZE, 102, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addGroup(pnlFormLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
+                                .addComponent(txtKapasitas, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, 196, Short.MAX_VALUE)
+                                .addComponent(txtNamaStudio, javax.swing.GroupLayout.Alignment.LEADING)))
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 347, Short.MAX_VALUE))
+                    .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, pnlFormLayout.createSequentialGroup()
+                        .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                        .addComponent(btnReset, javax.swing.GroupLayout.PREFERRED_SIZE, 93, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)))
                 .addGroup(pnlFormLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(lblTipe)
                     .addComponent(cmbTipe, javax.swing.GroupLayout.PREFERRED_SIZE, 205, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addGroup(pnlFormLayout.createSequentialGroup()
-                        .addComponent(btnReset, javax.swing.GroupLayout.PREFERRED_SIZE, 93, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addComponent(btnhapus, javax.swing.GroupLayout.PREFERRED_SIZE, 93, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addComponent(btnSimpan, javax.swing.GroupLayout.PREFERRED_SIZE, 123, javax.swing.GroupLayout.PREFERRED_SIZE)))
                 .addGap(62, 62, 62))
@@ -209,7 +224,8 @@ public class StudioPanel extends javax.swing.JPanel {
                         .addGap(125, 125, 125)
                         .addGroup(pnlFormLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                             .addComponent(btnSimpan)
-                            .addComponent(btnReset))))
+                            .addComponent(btnReset)
+                            .addComponent(btnhapus))))
                 .addGap(29, 29, 29))
         );
 
@@ -323,47 +339,15 @@ public class StudioPanel extends javax.swing.JPanel {
 
     private void btnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnSimpanActionPerformed
         // TODO add your handling code here:
-        String name = txtNamaStudio.getText().trim();
-        String type = (String) cmbTipe.getSelectedItem();
-        String capacityText = txtKapasitas.getText().trim();
-
-        if (name.isEmpty()) {
-            javax.swing.JOptionPane.showMessageDialog(
-                    this, "Nama studio harus diisi."
-            );
-            return;
-        }
-
-        if (type == null || type.equals("Pilih Tipe Studio") || type.trim().isEmpty()) {
-            javax.swing.JOptionPane.showMessageDialog(
-                    this, "Pilih tipe studio terlebih dahulu."
-            );
-            return;
-        }
-
-        int capacity;
+        String nama = txtNamaStudio.getText();
+        String tipe = (String) cmbTipe.getSelectedItem();
+        String kapasitas = txtKapasitas.getText();
 
         try {
-            capacity = Integer.parseInt(capacityText);
-        } catch (NumberFormatException e) {
-            javax.swing.JOptionPane.showMessageDialog(
-                    this, "Kapasitas harus berupa angka."
-            );
-            return;
-        }
+            studioService.tambah(nama, tipe, kapasitas);
 
-        if (capacity < 1 || capacity > 48) {
-            javax.swing.JOptionPane.showMessageDialog(
-                    this, "Kapasitas harus antara 1 sampai 48."
-            );
-            return;
-        }
-
-        try {
-            studioRepository.addStudio(name, type, capacity);
-
-            javax.swing.JOptionPane.showMessageDialog(
-                    this, "Studio dan kursi berhasil ditambahkan."
+            JOptionPane.showMessageDialog(
+                    this, "Studio berhasil ditambahkan."
             );
 
             txtNamaStudio.setText("");
@@ -372,14 +356,18 @@ public class StudioPanel extends javax.swing.JPanel {
 
             renderTable();
 
-        } catch (java.sql.SQLException | IllegalArgumentException e) {
-            javax.swing.JOptionPane.showMessageDialog(
+        } catch (ValidasiException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage());
+
+        } catch (java.sql.SQLException e) {
+            JOptionPane.showMessageDialog(
                     this,
                     "Gagal menambahkan studio: " + e.getMessage(),
                     "Error",
-                    javax.swing.JOptionPane.ERROR_MESSAGE
+                    JOptionPane.ERROR_MESSAGE
             );
         }
+
     }//GEN-LAST:event_btnSimpanActionPerformed
 
     private void btnResetActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnResetActionPerformed
@@ -392,28 +380,84 @@ public class StudioPanel extends javax.swing.JPanel {
     private void txtKapasitasActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtKapasitasActionPerformed
         // TODO add your handling code here:
     }//GEN-LAST:event_txtKapasitasActionPerformed
-  
-    private void renderTable(){
-        List<Studio> Studios = studioRepository.getAllStudio();
-        DefaultTableModel model = (DefaultTableModel)tblStudio.getModel();
-        model.setRowCount(0);
-        
-        for(Studio s : Studios){
-            Object[] rowData = {
-            s.getIdStudio(),
-            s.getNamaStudio(),
-            s.getTipe(),
-            s.getKapasitas(),
-            };
-            model.addRow(rowData);
+
+    private void btnhapusActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnhapusActionPerformed
+        // TODO add your handling code here:
+        int selectedRow = tblStudio.getSelectedRow();
+
+        if (selectedRow == -1) {
+            JOptionPane.showMessageDialog(
+                    this, "Pilih studio yang ingin dihapus."
+            );
+            return;
         }
-        int jumlah = studioRepository.getStudioAmount();
-        lblJumlahData.setText("Jumlah data : " + jumlah + " studio");
+
+        int id = (int) tblStudio.getValueAt(selectedRow, 0);
+
+        int confirm = JOptionPane.showConfirmDialog(
+                this,
+                "Yakin ingin menghapus studio ini beserta seluruh data terkait?",
+                "Konfirmasi",
+                JOptionPane.YES_NO_OPTION
+        );
+
+        if (confirm == JOptionPane.YES_OPTION) {
+            try {
+                studioService.hapus(id);
+
+                JOptionPane.showMessageDialog(
+                        this, "Studio berhasil dihapus."
+                );
+
+                renderTable();
+
+            } catch (NotExistException e) {
+                JOptionPane.showMessageDialog(this, e.getMessage());
+
+            } catch (java.sql.SQLException e) {
+                JOptionPane.showMessageDialog(
+                        this, "Gagal menghapus studio: " + e.getMessage()
+                );
+            }
+        }
+    }//GEN-LAST:event_btnhapusActionPerformed
+  
+    private void renderTable() {
+        try {
+            List<Studio> studios = studioService.getAllStudio();
+
+            DefaultTableModel model
+                    = (DefaultTableModel) tblStudio.getModel();
+
+            model.setRowCount(0);
+
+            for (Studio s : studios) {
+                model.addRow(new Object[]{
+                    s.getIdStudio(),
+                    s.getNamaStudio(),
+                    s.getTipe(),
+                    s.getKapasitas()
+                });
+            }
+
+            lblJumlahData.setText(
+                    "Jumlah data : " + studios.size() + " studio"
+            );
+
+        } catch (java.sql.SQLException e) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Gagal memuat data studio: " + e.getMessage(),
+                    "Error",
+                    JOptionPane.ERROR_MESSAGE
+            );
+        }
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnReset;
     private javax.swing.JButton btnSimpan;
+    private javax.swing.JButton btnhapus;
     private javax.swing.JComboBox<String> cmbTipe;
     private javax.swing.JPanel jPanel2;
     private javax.swing.JPanel jPanel3;
