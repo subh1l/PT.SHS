@@ -4,12 +4,14 @@
  */
 package com.mycompany.bioskop.view;
 
-import com.mycompany.bioskop.entity.Jadwal;
 import com.mycompany.bioskop.exception.NotExistException;
 import com.mycompany.bioskop.exception.ValidasiException;
+import com.mycompany.bioskop.model.JadwalModel;
 import com.mycompany.bioskop.repository.FilmRepository;
+import com.mycompany.bioskop.repository.JadwalModelRepository;
 import com.mycompany.bioskop.repository.JadwalRepository;
 import com.mycompany.bioskop.repository.StudioRepository;
+import com.mycompany.bioskop.service.JadwalModelService;
 import com.mycompany.bioskop.service.JadwalService;
 import java.sql.SQLException;
 import java.util.Date;
@@ -24,11 +26,15 @@ import javax.swing.table.DefaultTableModel;
 public class JadwalPanel extends javax.swing.JPanel {
 
     private final JadwalRepository jadwalRepository = new JadwalRepository();
+    private final JadwalModelRepository jadwalModelRepository = new JadwalModelRepository();
     private final FilmRepository filmRepository = new FilmRepository();
     private final StudioRepository studioRepository = new StudioRepository();
 
     private final JadwalService jadwalService = new JadwalService(
             jadwalRepository, filmRepository, studioRepository
+    );
+    private final JadwalModelService jadwalModelService = new JadwalModelService(
+            jadwalModelRepository
     );
     /**
      * Creates new form JadwalPanel
@@ -376,16 +382,16 @@ public class JadwalPanel extends javax.swing.JPanel {
     }//GEN-LAST:event_btnResetActionPerformed
     
     public void renderTable() throws SQLException {
-        List<Jadwal> jadwals = jadwalRepository.getAllJadwal();
+        List<JadwalModel> jadwals = jadwalModelService.getAllJadwal();
 
         DefaultTableModel model = (DefaultTableModel) tblJadwal.getModel();
         model.setRowCount(0);
 
-        for (Jadwal j : jadwals) {
+        for (JadwalModel j : jadwals) {
             model.addRow(new Object[]{
-                j.getIdJadwal(),
-                j.getIdFilm(),
-                j.getIdStudio(),
+                j.getId(),
+                j.getJudul(),
+                j.getNamaStudio(),
                 j.getTanggal(),
                 j.getJamMulai(),
                 j.getHarga()
