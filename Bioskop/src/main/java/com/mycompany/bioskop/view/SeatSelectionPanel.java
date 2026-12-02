@@ -40,7 +40,7 @@ public class SeatSelectionPanel extends javax.swing.JPanel {
     private final Kursi[][] dataKursi = new Kursi[6][8];
     private final Color[][] warnaAsli = new Color[6][8];
 
-    private final String[] barisKursi = {"F", "A", "B", "C", "D", "E"};
+    private final String[] barisKursi = {"A", "B", "C", "D", "E", "F"};
 
     private final Color warnaDipilih = new Color(46, 160, 67);
     private final Color warnaTerisi = new Color(150, 150, 150);

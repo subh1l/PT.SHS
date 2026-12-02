@@ -36,9 +36,6 @@ public class JadwalPanel extends javax.swing.JPanel {
     private final JadwalModelService jadwalModelService = new JadwalModelService(
             jadwalModelRepository
     );
-    /**
-     * Creates new form JadwalPanel
-     */
     public JadwalPanel() {
         initComponents();
 
