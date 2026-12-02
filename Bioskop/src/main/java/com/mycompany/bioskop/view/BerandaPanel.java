@@ -298,7 +298,8 @@ public class BerandaPanel extends javax.swing.JPanel {
     private void renderTable() {
         DefaultTableModel model = (DefaultTableModel) jTable1.getModel();
         model.setRowCount(0);
-        films.clear();;
+        films.clear();
+        int latest = 0;
         try {
             List<Jadwal> semuaJadwal = jadwalRepository.getAllJadwal();
             for (Film f : filmRepository.getAllFilm()) {
@@ -320,10 +321,11 @@ public class BerandaPanel extends javax.swing.JPanel {
                     f.getRatingUsia(),
                     termurah == 0 ? "-" : termurah
                 });
+                latest++;
             }
             
             if (!films.isEmpty()) {
-                lblBanner.setText(films.get(0).getJudul());
+                lblBanner.setText(films.get(latest-1).getJudul());
             }
             
         } catch (SQLException e) {
