@@ -293,7 +293,7 @@ ALTER TABLE `user`
 --
 DROP TABLE IF EXISTS `laporan`;
 
-CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `laporan`  AS SELECT `j`.`tanggal` AS `tanggal`, `f`.`judul` AS `film`, `s`.`nama_studio` AS `studio`, `j`.`jam_mulai` AS `jam_tayang`, count(`dp`.`id_detail`) AS `jumlah_tiket`, `p`.`total_harga` AS `total_harga` FROM ((((`pemesanan` `p` join `jadwal` `j` on((`p`.`id_jadwal` = `j`.`id_jadwal`))) join `film` `f` on((`j`.`id_film` = `f`.`id_film`))) join `studio` `s` on((`j`.`id_studio` = `s`.`id_studio`))) left join `detail_pemesanan` `dp` on((`dp`.`id_pemesanan` = `p`.`id_pemesanan`))) WHERE (`p`.`status` = 'Sukses') GROUP BY `p`.`id_pemesanan`, `j`.`tanggal`, `f`.`judul`, `s`.`nama_studio`, `j`.`jam_mulai`, `p`.`total_harga` ;
+CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `laporan`  AS SELECT `p`.`tanggal_pesan` AS `tanggal`, `f`.`judul` AS `film`, `s`.`nama_studio` AS `studio`, `j`.`jam_mulai` AS `jam_tayang`, count(`dp`.`id_detail`) AS `jumlah_tiket`, `p`.`total_harga` AS `total_harga` FROM ((((`pemesanan` `p` join `jadwal` `j` on((`p`.`id_jadwal` = `j`.`id_jadwal`))) join `film` `f` on((`j`.`id_film` = `f`.`id_film`))) join `studio` `s` on((`j`.`id_studio` = `s`.`id_studio`))) left join `detail_pemesanan` `dp` on((`dp`.`id_pemesanan` = `p`.`id_pemesanan`))) WHERE (`p`.`status` = 'Sukses') GROUP BY `p`.`id_pemesanan`, `j`.`tanggal`, `f`.`judul`, `s`.`nama_studio`, `j`.`jam_mulai`, `p`.`total_harga` ;
 
 -- --------------------------------------------------------
 
